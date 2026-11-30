@@ -3,12 +3,14 @@
  * To change this template file, choose Tools | Templates
  * and open the template in the editor.
  */
-package it.unisa.diem.softeng.gestioneaule;
+package it.unisa.diem.softeng.gestioneaule.model;
 
 /**
  *
  * @author chiar
  */
+import it.unisa.diem.softeng.gestioneaule.model.Docente;
+import it.unisa.diem.softeng.gestioneaule.model.Aula;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 public class Prenotazione {
