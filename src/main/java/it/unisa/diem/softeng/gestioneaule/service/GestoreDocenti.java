@@ -28,7 +28,7 @@ public boolean inserisciDocente(Docente docente){ //metodo per aggiungere un doc
  * @param docenteAggiornato (l'oggetto docente con i nuovi dati)
  * @return restituisce true se la modifica va a buon fine, altrimenti false
 */
-public boolean modicaDocente(String email, Docente docenteAggiornato){ //prende in ingresso l'e-mail univoca del docente da cercare e l'oggetto con i nuovi dati da aggiornare
+public boolean modificaDocente(String email, Docente docenteAggiornato){ //prende in ingresso l'e-mail univoca del docente da cercare e l'oggetto con i nuovi dati da aggiornare
     //TODO:
     return false;
 }

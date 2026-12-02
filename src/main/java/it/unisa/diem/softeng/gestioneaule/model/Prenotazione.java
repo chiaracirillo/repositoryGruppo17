@@ -22,6 +22,7 @@ public class Prenotazione {
     private LocalDateTime fine;
     private boolean ricorrenzaSettimanale;
     private LocalDate termineRicorrenza;
+    private String idSerie; // null per una prenotazione singola
     
     /**
      * @brief Crea una prenotazione con i dati specificati.
@@ -39,8 +40,12 @@ public class Prenotazione {
      * @pre Inizio e fine devono essere specificati.
      * @pre La data e l'ora di inizio devono precedere quelle di fine.
      * @post Gli attributi della prenotazione contengono i valori ricevuti.
+     * @param idSerie Identificativo condiviso da tutte le occorrenze della stessa serie ricorrente; null per una prenotazione singola.
+     * @pre Se ricorrenzaSettimanale è true, idSerie non è null né vuoto.
+     * @pre Se ricorrenzaSettimanale è false, idSerie è null.
+     * @post L'identificativo della serie è memorizzato nella prenotazione.
      */
-    public Prenotazione(Aula aula, Docente docenteResponsabile, TipoAttivita tipoAttivita, String denominazioneAttiva, LocalDateTime inizio, LocalDateTime fine, boolean ricorrenzaSettimanale, LocalDate termineRicorrenza){
+    public Prenotazione(Aula aula, Docente docenteResponsabile, TipoAttivita tipoAttivita, String denominazioneAttiva, LocalDateTime inizio, LocalDateTime fine, boolean ricorrenzaSettimanale, LocalDate termineRicorrenza, String idSerie){
         this.aula=aula;
         this.docenteResponsabile=docenteResponsabile;
         this.tipoAttivita=tipoAttivita;
@@ -49,6 +54,7 @@ public class Prenotazione {
         this.fine=fine;
         this.ricorrenzaSettimanale=ricorrenzaSettimanale;
         this.termineRicorrenza=termineRicorrenza;
+        this.idSerie = idSerie;
     }
     
     /**
@@ -121,6 +127,14 @@ public class Prenotazione {
    */
     public LocalDate getTermineRicorrenza() {
         return termineRicorrenza;
+}
+ /**
+ * @brief Restituisce l'identificativo della serie ricorrente.
+ * @return L'identificativo condiviso dalla serie, oppure null se la prenotazione è singola.
+ * @post Lo stato della prenotazione rimane invariato.
+ */
+    public String getIdSerie() {
+    return idSerie;
 }
     
 }
