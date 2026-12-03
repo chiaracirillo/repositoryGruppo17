@@ -16,7 +16,7 @@ public class MainController {
      * @brief //inizializza il controller all'avvio della vista 
      * @FXML
     */ 
-public void inizialize(){ 
+public void initialize(){ 
 
 }  
 /**
