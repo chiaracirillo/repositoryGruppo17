@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * gestisce le prenotazioni delle aule e i controlli collegati.
+ * @brief Gestisce le prenotazioni delle aule e i controlli collegati.
  *
  * @invariant listaPrenotazioni != null
  */
@@ -23,7 +23,7 @@ public class GestorePrenotazioni {
     private final ArchivioStorage storage;
 
     /**
-     * crea il gestore e gli assegna l'archivio da usare.
+     * @brief Crea il gestore e gli assegna l'archivio da usare.
      * @param storage archivio per salvare e caricare le prenotazioni
      * @pre storage != null
      * @post la lista delle prenotazioni è inizializzata
@@ -34,7 +34,7 @@ public class GestorePrenotazioni {
     }
 
     /**
-     * controlla che aula e docente siano liberi nell'orario indicato.
+     * @brief Controlla che aula e docente siano liberi nell'orario indicato.
      * @param aula aula richiesta
      * @param docente docente responsabile
      * @param data giorno della prenotazione
@@ -55,7 +55,7 @@ public class GestorePrenotazioni {
     }
 
     /**
-     * aggiunge una prenotazione singola, dopo averne controllato la disponibilità.
+     * @brief Aggiunge una prenotazione singola, dopo averne controllato la disponibilità.
      * @param prenotazione prenotazione da inserire
      * @return true se l'inserimento riesce
      * @pre prenotazione != null
@@ -66,7 +66,7 @@ public class GestorePrenotazioni {
     }
 
     /**
-     * crea le prenotazioni settimanali a partire da quella indicata.
+     * @brief Crea le prenotazioni settimanali a partire da quella indicata.
      * @param prenotazioneBase dati della prima prenotazione
      * @param dataFineRicorrenza ultimo giorno della serie
      * @return prenotazioni create
@@ -80,18 +80,18 @@ public class GestorePrenotazioni {
     }
 
     /**
-     * rimuove una prenotazione dall'archivio.
-     * @param[in] prenotazione Prenotazione da rimuovere.
-     * @return true se la prenotazione è stata trovata e rimossa, false altrimenti.
-     * @pre prenotazione!=null
-     * @post Se presente, la prenotazione viene rimossa dalla lista e l'archivio aggiornato viene salvato
+     * @brief Rimuove una prenotazione dall'archivio.
+     * @param idPrenotazione identificativo della prenotazione
+     * @return true se la prenotazione è stata trovata e rimossa
+     * @pre idPrenotazione non è null e non è vuoto
+     * @post la prenotazione rimossa non compare più nell'archivio
      */
     public boolean rimuoviPrenotazioneSingola(Prenotazione prenotazione) {
         throw new UnsupportedOperationException("Da implementare");
     }
 
     /**
-     * rimuove le occorrenze future di una serie ricorrente.
+     * @brief Rimuove le occorrenze future di una serie ricorrente.
      * @param idSerie identificativo della serie
      * @param dataPartenza giorno da cui iniziare la rimozione
      * @return numero di prenotazioni rimosse
@@ -103,7 +103,7 @@ public class GestorePrenotazioni {
     }
 
     /**
-     * cerca le aule libere nella fascia oraria indicata.
+     * @brief Cerca le aule libere nella fascia oraria indicata.
      * @param tutteLeAule elenco delle aule presenti nel sistema
      * @param data giorno da controllare
      * @param oraInizio ora di inizio
@@ -122,7 +122,7 @@ public class GestorePrenotazioni {
     }
 
     /**
-     * restituisce tutte le prenotazioni in ordine cronologico.
+     * @brief Restituisce tutte le prenotazioni in ordine cronologico.
      * @return elenco ordinato delle prenotazioni
      * @post la lista interna non viene modificata
      */
@@ -131,7 +131,7 @@ public class GestorePrenotazioni {
     }
 
     /**
-     * restituisce le prenotazioni associate a un'aula.
+     * @brief Restituisce le prenotazioni associate a un'aula.
      * @param aula aula da cercare
      * @return prenotazioni dell'aula in ordine cronologico
      * @pre aula != null
@@ -142,7 +142,7 @@ public class GestorePrenotazioni {
     }
 
     /**
-     * restituisce le prenotazioni assegnate a un docente.
+     * @brief Restituisce le prenotazioni assegnate a un docente.
      * @param docente docente da cercare
      * @return prenotazioni del docente in ordine cronologico
      * @pre docente != null

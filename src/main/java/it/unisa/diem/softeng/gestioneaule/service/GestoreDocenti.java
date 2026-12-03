@@ -3,16 +3,21 @@
  * To change this template file, choose Tools | Templates
  * and open the template in the editor.
  */
-package it.unisa.diem.softeng.gestioneaule.service; //indirizzo della classe; si trova nella rarella service perché qui risiede la logica di gestione dei dati, separata dalla grafica e dalle classi modello
-import it.unisa.diem.softeng.gestioneaule.model.Docente; //importare oggetti di tipo Docente che si trovano nel package model
-import java.util.Set; //importiamo interfaccia Set di Java, una collezione che garantisce di non avere elementi duplicati (es. 2 docenti con la stessa e-mail)
+package it.unisa.diem.softeng.gestioneaule.service;  
+import it.unisa.diem.softeng.gestioneaule.model.Docente; 
+import it.unisa.diem.softeng.gestioneaule.storage.ArchivioStorage;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  *
  * @author giusi
  */
 // @brief gestisce le operazioni di inserimento, modifica, cancellazione e ricerca dei docenti 
-public class GestoreDocenti { //classe pubblica che farà da contenitore e coordinatore pe tutte le operazioni sui docenti
+public class GestoreDocenti { 
+    private List<Docente> listaDocenti;
+    private ArchivioStorage storage;
+
     /**
      * @brief aggiunge un nuovo docente la gestore
     * @param docente (il docente da aggiungere)
@@ -45,7 +50,7 @@ public boolean eliminaDocente(String email){ //rimuove un docemte dall'archidio 
  * @brief restituisce l'elenco ordinato dei docenti
  * @return un Set contenente i docenti ordinati per cognome e nome
 */
-public Set<Docente> getElencoDocenti(){ //restituisce la collezione di tutti i docenti registrati;
+public List<Docente> getElencoDocenti(){ //restituisce la collezione di tutti i docenti registrati;
     //TODO:
     return null;
 }
