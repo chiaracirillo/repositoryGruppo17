@@ -12,32 +12,36 @@ import javafx.fxml.FXML;
  */
 // @brief controller principale per la gestione dell'interfaccia grafica (GUI)
 public class MainController { 
+
     /**
-     * @brief //inizializza il controller all'avvio della vista 
-     * @FXML
-    */ 
-public void inizialize(){ 
+     * @brief inizializza il controller all'avvio della vista.
+     */
+    @FXML
+    public void initialize() { 
 
-}  
-/**
- * @brief //gestisce l'azione del pulsante di inserimento
- * @FXML
-*/ 
-private void handleInserisci(){ 
+    }  
 
-}
-/**
- * @brief //gestisce l'azione del pulsante di modica 
- * @FXML
-*/ 
-private void handleModifica(){ 
+    /**
+     * @brief gestisce l'azione del pulsante di inserimento.
+     */
+    @FXML
+    private void handleInserisci() { 
 
-}
-/**
- * @brief //gestisce l'azione del pulsante di eliminazione
- * @FXML
-*/ 
-private void handleElimina(){ 
+    }
 
-}
+    /**
+     * @brief gestisce l'azione del pulsante di modifica.
+     */
+    @FXML
+    private void handleModifica() { 
+        
+    }
+
+    /**
+     * @brief gestisce l'azione del pulsante di eliminazione.
+     */
+    @FXML
+    private void handleElimina() { 
+
+    }
 }
