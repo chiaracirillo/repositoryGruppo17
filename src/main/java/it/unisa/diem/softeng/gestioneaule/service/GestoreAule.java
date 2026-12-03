@@ -10,19 +10,19 @@ import java.util.ArrayList;
 import java.util.List; 
 
 /**
+ * @brief Gestisce le operazioni di inserimento, modifica, cancellazione e consultazione delle aule.
  *
  * @author giusi
  */
-/**
- * @brief gestisce le operazioni di inserimento, modifica, cancellazione e ricerca delle aule.
- */
 public class GestoreAule { 
-    private List<Aula> listaAule;
-    private ArchivioStorage storage;
+    private final List<Aula> listaAule;
+    private final ArchivioStorage storage;
 
     /**
-     * @brief costruttore del gestore aule.
+     * @brief Costruttore del gestore aule.
      * @param storage archivio per il salvataggio e caricamento dei dati.
+     * @pre storage != null
+     * @post la lista delle aule è inizializzata.
      */
     public GestoreAule(ArchivioStorage storage) {
         this.listaAule = new ArrayList<>();
@@ -30,41 +30,45 @@ public class GestoreAule {
     }
 
     /**
-     * @brief aggiunge una nuova aula al gestore.
+     * @brief Aggiunge una nuova aula al gestore.
      * @param aula l'aula da aggiungere.
      * @return restituisce true se l'inserimento va a buon fine, altrimenti false.
+     * @pre aula != null
+     * @post se l'inserimento riesce, l'aula è presente nell'elenco e salvata nell'archivio.
      */
     public boolean inserisciAula(Aula aula) { 
-
-        return false;
+        throw new UnsupportedOperationException("Da implementare");
     }
 
     /**
-     * @brief modifica i dati di un'aula esistente.
+     * @brief Modifica i dati di un'aula esistente.
      * @param codice il codice dell'aula da modificare.
      * @param aulaAggiornata oggetto Aula con i nuovi dati.
      * @return restituisce true se la modifica va a buon fine, altrimenti false.
+     * @pre codice != null && aulaAggiornata != null
+     * @post se l'aula esiste, i suoi dati sono aggiornati nell'archivio.
      */
     public boolean modificaAula(String codice, Aula aulaAggiornata) { 
-
-        return false;
+        throw new UnsupportedOperationException("Da implementare");
     }  
 
     /**
-     * @brief elimina un'aula dal gestore in base al codice.
+     * @brief Elimina un'aula dal gestore in base al codice.
      * @param codice il codice dell'aula da eliminare.
      * @return restituisce true se l'eliminazione va a buon fine, altrimenti false.
+     * @pre codice != null
+     * @post se l'aula esiste, viene rimossa dall'elenco e dall'archivio.
      */
     public boolean eliminaAula(String codice) { 
-
-        return false;
+        throw new UnsupportedOperationException("Da implementare");
     }
 
     /**
-     * @brief restituisce l'elenco di tutte le aule registrate.
+     * @brief Restituisce l'elenco di tutte le aule registrate.
      * @return una List contenente le aule.
+     * @post la lista interna non viene modificata.
      */
     public List<Aula> getElencoAule() { 
-        return listaAule;
+        throw new UnsupportedOperationException("Da implementare");
     }
 }

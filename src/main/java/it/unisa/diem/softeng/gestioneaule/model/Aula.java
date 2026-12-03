@@ -6,6 +6,7 @@
 package it.unisa.diem.softeng.gestioneaule.model;
 
 /**
+ * @brief Rappresenta un'aula prenotabile del sistema.
  *
  * @author chiar
  */

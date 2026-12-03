@@ -1,8 +1,5 @@
 package it.unisa.diem.softeng.gestioneaule.service;
-/**
- *
- * @author chiar
- */
+
 import it.unisa.diem.softeng.gestioneaule.model.Aula;
 import it.unisa.diem.softeng.gestioneaule.model.Docente;
 import it.unisa.diem.softeng.gestioneaule.model.Prenotazione;
@@ -16,6 +13,7 @@ import java.util.List;
  * @brief Gestisce le prenotazioni delle aule e i controlli collegati.
  *
  * @invariant listaPrenotazioni != null
+ * @author chiar
  */
 public class GestorePrenotazioni {
 
@@ -81,9 +79,9 @@ public class GestorePrenotazioni {
 
     /**
      * @brief Rimuove una prenotazione dall'archivio.
-     * @param idPrenotazione identificativo della prenotazione
+     * @param prenotazione prenotazione da rimuovere
      * @return true se la prenotazione è stata trovata e rimossa
-     * @pre idPrenotazione non è null e non è vuoto
+     * @pre prenotazione != null
      * @post la prenotazione rimossa non compare più nell'archivio
      */
     public boolean rimuoviPrenotazioneSingola(Prenotazione prenotazione) {

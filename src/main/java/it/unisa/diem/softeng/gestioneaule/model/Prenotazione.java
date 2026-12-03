@@ -7,21 +7,22 @@ package it.unisa.diem.softeng.gestioneaule.model;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+
 /**
+ * @brief Rappresenta una prenotazione di un'aula da parte di un docente.
  *
  * @author chiar
  */
-
 public class Prenotazione {
-    private Aula aula;
-    private Docente docenteResponsabile;
-    private TipoAttivita tipoAttivita;
-    private String denominazioneAttivita;
-    private LocalDateTime inizio;
-    private LocalDateTime fine;
-    private boolean ricorrenzaSettimanale;
-    private LocalDate termineRicorrenza;
-    private String idSerie; // null per una prenotazione singola
+    private final Aula aula;
+    private final Docente docenteResponsabile;
+    private final TipoAttivita tipoAttivita;
+    private final String denominazioneAttivita;
+    private final LocalDateTime inizio;
+    private final LocalDateTime fine;
+    private final boolean ricorrenzaSettimanale;
+    private final LocalDate termineRicorrenza;
+    private final String idSerie; // null per una prenotazione singola
     
     /**
      * @brief Crea una prenotazione con i dati specificati.
@@ -34,14 +35,14 @@ public class Prenotazione {
      * @param fine Data e ora di fine.
      * @param ricorrenzaSettimanale Indica se l'attività si ripete ogni settimana.
      * @param termineRicorrenza Data di termine della ricorrenza.
+     * @param idSerie Identificativo condiviso da tutte le occorrenze della stessa serie ricorrente; null per una prenotazione singola.
      * @pre Aula e docente responsabile devono essere specificati.
      * @pre Il tipo e la denominazione dell'attività devono essere presenti.
      * @pre Inizio e fine devono essere specificati.
      * @pre La data e l'ora di inizio devono precedere quelle di fine.
-     * @post Gli attributi della prenotazione contengono i valori ricevuti.
-     * @param idSerie Identificativo condiviso da tutte le occorrenze della stessa serie ricorrente; null per una prenotazione singola.
      * @pre Se ricorrenzaSettimanale è true, idSerie non è null né vuoto.
      * @pre Se ricorrenzaSettimanale è false, idSerie è null.
+     * @post Gli attributi della prenotazione contengono i valori ricevuti.
      * @post L'identificativo della serie è memorizzato nella prenotazione.
      */
     public Prenotazione(Aula aula, Docente docenteResponsabile, TipoAttivita tipoAttivita, String denominazioneAttivita, LocalDateTime inizio, LocalDateTime fine, boolean ricorrenzaSettimanale, LocalDate termineRicorrenza, String idSerie){
@@ -93,47 +94,48 @@ public class Prenotazione {
     }
     
     /**
-    * @brief Restituisce la data e l'ora di inizio.
-    * @return La data e l'ora di inizio della prenotazione.
-    * @post Lo stato della prenotazione rimane invariato.
-    */
+     * @brief Restituisce la data e l'ora di inizio.
+     * @return La data e l'ora di inizio della prenotazione.
+     * @post Lo stato della prenotazione rimane invariato.
+     */
     public LocalDateTime getInizio() {
         return inizio;
-}
+    }
 
     /**
-    * @brief Restituisce la data e l'ora di fine.
-    * @return La data e l'ora di fine della prenotazione.
-    * @post Lo stato della prenotazione rimane invariato.
-    */
+     * @brief Restituisce la data e l'ora di fine.
+     * @return La data e l'ora di fine della prenotazione.
+     * @post Lo stato della prenotazione rimane invariato.
+     */
     public LocalDateTime getFine() {
         return fine;
-}
+    }
 
-   /**
-   * @brief Indica se la prenotazione ha ricorrenza settimanale.
-   * @return true se ricorrente, false altrimenti.
-   * @post Lo stato della prenotazione rimane invariato.
-   */
+    /**
+     * @brief Indica se la prenotazione ha ricorrenza settimanale.
+     * @return true se ricorrente, false altrimenti.
+     * @post Lo stato della prenotazione rimane invariato.
+     */
     public boolean isRicorrenzaSettimanale() {
         return ricorrenzaSettimanale;
-}
+    }
 
-   /**
-   * @brief Restituisce la data di termine della ricorrenza.
-   * @return La data di termine della ricorrenza.
-   * @post Lo stato della prenotazione rimane invariato.
-   */
+    /**
+     * @brief Restituisce la data di termine della ricorrenza.
+     * @return La data di termine della ricorrenza.
+     * @post Lo stato della prenotazione rimane invariato.
+     */
     public LocalDate getTermineRicorrenza() {
         return termineRicorrenza;
-}
- /**
- * @brief Restituisce l'identificativo della serie ricorrente.
- * @return L'identificativo condiviso dalla serie, oppure null se la prenotazione è singola.
- * @post Lo stato della prenotazione rimane invariato.
- */
+    }
+
+    /**
+     * @brief Restituisce l'identificativo della serie ricorrente.
+     * @return L'identificativo condiviso dalla serie, oppure null se la prenotazione è singola.
+     * @post Lo stato della prenotazione rimane invariato.
+     */
     public String getIdSerie() {
-    return idSerie;
-}
+        return idSerie;
+    }
     
 }

@@ -6,6 +6,7 @@
 package it.unisa.diem.softeng.gestioneaule.model;
 
 /**
+ * @brief Rappresenta un docente responsabile di attività prenotabili.
  *
  * @author chiar
  */
@@ -57,32 +58,32 @@ public class Docente {
     }
     
     /**
- * @brief Modifica il nome del docente.
- * @param nome Nuovo nome del docente.
- * @pre Il nome fornito non deve essere nullo o vuoto.
- * @post Il nome del docente corrisponde al valore fornito.
- */
-public void setNome(String nome){
-    this.nome=nome;
-}
+     * @brief Modifica il nome del docente.
+     * @param nome Nuovo nome del docente.
+     * @pre Il nome fornito non deve essere nullo o vuoto.
+     * @post Il nome del docente corrisponde al valore fornito.
+     */
+    public void setNome(String nome){
+        this.nome=nome;
+    }
 
-/**
- * @brief Modifica il cognome del docente.
- * @param cognome Nuovo cognome del docente.
- * @pre Il cognome fornito non deve essere nullo o vuoto.
- * @post Il cognome del docente corrisponde al valore fornito.
- */
-public void setCognome(String cognome){
-    this.cognome=cognome;
-}
+    /**
+     * @brief Modifica il cognome del docente.
+     * @param cognome Nuovo cognome del docente.
+     * @pre Il cognome fornito non deve essere nullo o vuoto.
+     * @post Il cognome del docente corrisponde al valore fornito.
+     */
+    public void setCognome(String cognome){
+        this.cognome=cognome;
+    }
 
-/**
- * @brief Modifica l'email del docente.
- * @param email Nuova email del docente.
- * @pre L'email fornita non deve essere nulla o vuota.
- * @post L'email del docente corrisponde al valore fornito.
- */
-public void setEmail(String email){
-    this.email=email;
-}
+    /**
+     * @brief Modifica l'email del docente.
+     * @param email Nuova email del docente.
+     * @pre L'email fornita non deve essere nulla o vuota.
+     * @post L'email del docente corrisponde al valore fornito.
+     */
+    public void setEmail(String email){
+        this.email=email;
+    }
 }
