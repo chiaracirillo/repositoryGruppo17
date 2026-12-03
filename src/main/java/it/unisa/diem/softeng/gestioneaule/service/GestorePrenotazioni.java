@@ -19,8 +19,8 @@ import java.util.List;
  */
 public class GestorePrenotazioni {
 
-    private List<Prenotazione> listaPrenotazioni;
-    private ArchivioStorage storage;
+    private final List<Prenotazione> listaPrenotazioni;
+    private final ArchivioStorage storage;
 
     /**
      * @brief Crea il gestore e gli assegna l'archivio da usare.
@@ -86,7 +86,7 @@ public class GestorePrenotazioni {
      * @pre idPrenotazione non è null e non è vuoto
      * @post la prenotazione rimossa non compare più nell'archivio
      */
-    public boolean rimuoviPrenotazioneSingola(String idPrenotazione) {
+    public boolean rimuoviPrenotazioneSingola(Prenotazione prenotazione) {
         throw new UnsupportedOperationException("Da implementare");
     }
 

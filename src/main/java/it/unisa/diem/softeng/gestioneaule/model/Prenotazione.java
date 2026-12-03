@@ -5,14 +5,13 @@
  */
 package it.unisa.diem.softeng.gestioneaule.model;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 /**
  *
  * @author chiar
  */
-import it.unisa.diem.softeng.gestioneaule.model.Docente;
-import it.unisa.diem.softeng.gestioneaule.model.Aula;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
+
 public class Prenotazione {
     private Aula aula;
     private Docente docenteResponsabile;
@@ -45,7 +44,7 @@ public class Prenotazione {
      * @pre Se ricorrenzaSettimanale è false, idSerie è null.
      * @post L'identificativo della serie è memorizzato nella prenotazione.
      */
-    public Prenotazione(Aula aula, Docente docenteResponsabile, TipoAttivita tipoAttivita, String denominazioneAttiva, LocalDateTime inizio, LocalDateTime fine, boolean ricorrenzaSettimanale, LocalDate termineRicorrenza, String idSerie){
+    public Prenotazione(Aula aula, Docente docenteResponsabile, TipoAttivita tipoAttivita, String denominazioneAttivita, LocalDateTime inizio, LocalDateTime fine, boolean ricorrenzaSettimanale, LocalDate termineRicorrenza, String idSerie){
         this.aula=aula;
         this.docenteResponsabile=docenteResponsabile;
         this.tipoAttivita=tipoAttivita;
