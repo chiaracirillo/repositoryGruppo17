@@ -4,10 +4,15 @@ import it.unisa.diem.softeng.gestioneaule.model.Aula;
 import it.unisa.diem.softeng.gestioneaule.model.Docente;
 import it.unisa.diem.softeng.gestioneaule.model.Prenotazione;
 import it.unisa.diem.softeng.gestioneaule.storage.ArchivioStorage;
+import java.io.IOException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.Month;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 
 /**
  * @brief Gestisce le prenotazioni delle aule e i controlli collegati.
@@ -28,7 +33,15 @@ public class GestorePrenotazioni {
      */
     public GestorePrenotazioni(ArchivioStorage storage) {
         this.listaPrenotazioni = new ArrayList<>();
-        this.storage = storage;
+        this.storage = Objects.requireNonNull(storage,"lo storage non può essere null. ");
+        try{
+    List<Prenotazione> caricate= this.storage.caricaPrenotazioni();
+    if(caricate!= null){
+        this.listaPrenotazioni.addAll(caricate);
+    }
+} catch(IOException errore){
+    throw new IllegalStateException( "impossibile caricare le prenotazioni dall'archivio. ", errore);
+}
     }
 
     /**
@@ -43,13 +56,26 @@ public class GestorePrenotazioni {
      * @pre oraInizio deve precedere oraFine
      * @post la lista delle prenotazioni non cambia
      */
-    public boolean verificaDisponibilita(
-            Aula aula,
-            Docente docente,
-            LocalDate data,
-            LocalTime oraInizio,
-            LocalTime oraFine) {
-        throw new UnsupportedOperationException("Da implementare");
+    public boolean verificaDisponibilita(Aula aula,Docente docente,LocalDate data,LocalTime oraInizio,LocalTime oraFine){
+        Objects.requireNonNull(aula, "l'aula non può essere null.");
+        Objects.requireNonNull(docente, "il docente non può essere null.");
+        Objects.requireNonNull(data, "la data non può essere null.");
+        Objects.requireNonNull(oraInizio, "l'ora di inizio non può essere null.");
+        Objects.requireNonNull(oraFine, "l'ora di fine non può essere null.");
+        if(!oraInizio.isBefore(oraFine)){
+            throw new IllegalArgumentException("l'ora di inizio deve precedere l'ora di fine.");
+        }
+        LocalDateTime inizioRichiesto= LocalDateTime.of(data, oraInizio);
+        LocalDateTime fineRichiesta = LocalDateTime.of(data, oraFine);
+        for(Prenotazione esistente : listaPrenotazioni){
+            if(siSovrappongono(esistente.getInizio(), esistente.getFine(), inizioRichiesto, fineRichiesta)){
+                if(stessaAula(esistente.getAula(), aula) || stessoDocente(esistente.getDocenteResponsabile(), docente)){
+                    return false;
+                }
+            }
+        }
+
+     return true;
     }
 
     /**
@@ -60,7 +86,13 @@ public class GestorePrenotazioni {
      * @post se l'inserimento riesce, la prenotazione viene salvata
      */
     public boolean aggiungiPrenotazioneSingola(Prenotazione prenotazione) {
-        throw new UnsupportedOperationException("Da implementare");
+        validaPrenotazione(prenotazione);
+        if(!verificaDisponibilita(prenotazione.getAula(), prenotazione.getDocenteResponsabile(), prenotazione.getInizio().toLocalDate(),prenotazione.getInizio().toLocalTime(), prenotazione.getFine().toLocalTime())){
+            return false;
+        }
+        listaPrenotazioni.add(prenotazione);
+        salvaConRollback(()-> listaPrenotazioni.remove(prenotazione));
+        return true;        
     }
 
     /**
@@ -71,10 +103,27 @@ public class GestorePrenotazioni {
      * @pre prenotazioneBase e dataFineRicorrenza non sono null
      * @post la serie viene aggiunta solo se tutte le occorrenze sono disponibili
      */
-    public List<Prenotazione> aggiungiSerieRicorrente(
-            Prenotazione prenotazioneBase,
-            LocalDate dataFineRicorrenza) {
-        throw new UnsupportedOperationException("Da implementare");
+    public List<Prenotazione> aggiungiSerieRicorrente(Prenotazione prenotazioneBase,LocalDate dataFineRicorrenza) {
+        validaPrenotazione(prenotazioneBase);
+        Objects.requireNonNull(dataFineRicorrenza, "La data finale non può essere null.");
+        LocalDate dataInizio = prenotazioneBase.getInizio().toLocalDate();
+        if (!dataFineRicorrenza.isAfter(dataInizio)){
+            throw new IllegalArgumentException("La data finale deve essere successiva alla data iniziale.");
+        }
+            String idSerie = "SER-" + UUID.randomUUID();
+            List<Prenotazione> occorrenze = new ArrayList<>();
+            LocalTime oraInizio = prenotazioneBase.getInizio().toLocalTime();
+            LocalTime oraFine = prenotazioneBase.getFine().toLocalTime();
+            for(LocalDate giorno=dataInizio; !giorno.isAfter(dataFineRicorrenza); giorno = giorno.plusWeeks(1)){
+                if(!verificaDisponibilita(prenotazioneBase.getAula(),prenotazioneBase.getDocenteResponsabile(),giorno,oraInizio, oraFine)){
+                    return new ArrayList<>();
+                }
+                occorrenze.add(new Prenotazione(prenotazioneBase.getAula(),prenotazioneBase.getDocenteResponsabile(), prenotazioneBase.getTipoAttivita(), prenotazioneBase.getDenominazioneAttivita(), LocalDateTime.of(giorno, oraInizio), LocalDateTime.of(giorno, oraFine),true,dataFineRicorrenza, idSerie));
+            }
+        listaPrenotazioni.addAll(occorrenze);
+        salvaConRollback(() -> listaPrenotazioni.removeAll(occorrenze));
+        return new ArrayList<>(occorrenze);
+        
     }
 
     /**
@@ -149,4 +198,55 @@ public class GestorePrenotazioni {
     public List<Prenotazione> getPrenotazioniPerDocente(Docente docente) {
         throw new UnsupportedOperationException("Da implementare");
     }
+    
+    
+    // metodi privati
+    private boolean siSovrappongono(LocalDateTime inizio1,LocalDateTime fine1, LocalDateTime inizio2,LocalDateTime fine2){
+        return inizio1.isBefore(fine2) && inizio2.isBefore(fine1);
+    }
+    
+    private boolean stessaAula(Aula a1, Aula a2){
+        if (a1 == null || a2 == null || a1.getCodice() == null || a2.getCodice() == null){
+            return false;
+        }
+        return a1.getCodice().equalsIgnoreCase(a2.getCodice());
+    }
+
+    private boolean stessoDocente(Docente d1, Docente d2) {
+        if (d1 == null || d2 == null || d1.getEmail() == null || d2.getEmail() == null){
+            return false;
+        }
+        return d1.getEmail().equalsIgnoreCase(d2.getEmail());
+    }
+    
+    private void validaPrenotazione(Prenotazione p){
+        Objects.requireNonNull(p, "La prenotazione non può essere null.");
+        Objects.requireNonNull(p.getAula(), "L'aula non può essere null.");
+        Objects.requireNonNull(p.getDocenteResponsabile(), "Il docente non può essere null.");
+        Objects.requireNonNull(p.getTipoAttivita(), "Il tipo di attività non può essere null.");
+        Objects.requireNonNull(p.getInizio(), "Data e ora di inizio non possono essere null.");
+        Objects.requireNonNull(p.getFine(), "Data e ora di fine non possono essere null.");
+        if (p.getDenominazioneAttivita() == null || p.getDenominazioneAttivita().trim().isEmpty()){
+            throw new IllegalArgumentException("La denominazione dell'attività non può essere vuota.");
+        }
+        if (!p.getInizio().toLocalDate().equals(p.getFine().toLocalDate())){
+            throw new IllegalArgumentException("Inizio e fine devono appartenere alla stessa data.");
+        }
+        if (!p.getInizio().isBefore(p.getFine())){
+            throw new IllegalArgumentException("L'ora di inizio deve precedere quella di fine.");
+        }
+    }
+    /**
+     * @brief Salva lo stato corrente e ripristina la lista se il salvataggio fallisce.
+     * @param ripristina operazione che annulla la modifica appena effettuata
+     */
+    private void salvaConRollback(Runnable ripristina){
+        try {
+            storage.salvaPrenotazioni(new ArrayList<>(listaPrenotazioni));
+        } catch (IOException errore){
+            ripristina.run();
+            throw new IllegalStateException("Impossibile salvare le prenotazioni nell'archivio.", errore);
+        }
+    }
 }
+
