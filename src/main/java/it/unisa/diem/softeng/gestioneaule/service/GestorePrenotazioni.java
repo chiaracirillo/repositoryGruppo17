@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.Month;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -134,7 +135,14 @@ public class GestorePrenotazioni {
      * @post la prenotazione rimossa non compare più nell'archivio
      */
     public boolean rimuoviPrenotazioneSingola(Prenotazione prenotazione) {
-        throw new UnsupportedOperationException("Da implementare");
+        Objects.requireNonNull(prenotazione, "La prenotazione non può essere null.");
+        int indice = trovaIndicePrenotazione(prenotazione);
+        if (indice < 0) {
+            return false;
+        }
+        Prenotazione rimossa = listaPrenotazioni.remove(indice);
+        salvaConRollback(()-> listaPrenotazioni.add(indice, rimossa));
+        return true;
     }
 
     /**
@@ -146,7 +154,31 @@ public class GestorePrenotazioni {
      * @post le occorrenze della serie dalla data indicata in poi sono rimosse
      */
     public int rimuoviSerieRicorrente(String idSerie, LocalDate dataPartenza) {
-        throw new UnsupportedOperationException("Da implementare");
+        Objects.requireNonNull(idSerie, "L'identificativo della serie non può essere null.");
+        Objects.requireNonNull(dataPartenza, "La data di partenza non può essere null.");
+        if (idSerie.trim().isEmpty()) {
+            return 0;
+        }
+        List<Prenotazione> backup = new ArrayList<>(listaPrenotazioni);
+        int rimosse = 0;
+        for (int i = listaPrenotazioni.size() - 1; i >= 0; i--){
+            Prenotazione p = listaPrenotazioni.get(i);
+            if (idSerie.equals(p.getIdSerie()) && !p.getInizio().toLocalDate().isBefore(dataPartenza)){
+                listaPrenotazioni.remove(i);
+                rimosse++;
+            }
+        }
+
+        if (rimosse == 0) {
+            return 0;
+        }
+
+        aggiornaTermineSerieResidua(idSerie);
+        salvaConRollback(() -> {
+            listaPrenotazioni.clear();
+            listaPrenotazioni.addAll(backup);
+        });
+        return rimosse;
     }
 
     /**
@@ -160,12 +192,35 @@ public class GestorePrenotazioni {
      * @pre oraInizio deve precedere oraFine
      * @post la lista delle prenotazioni non cambia
      */
-    public List<Aula> cercaAuleLibere(
-            List<Aula> tutteLeAule,
-            LocalDate data,
-            LocalTime oraInizio,
-            LocalTime oraFine) {
-        throw new UnsupportedOperationException("Da implementare");
+    public List<Aula> cercaAuleLibere( List<Aula> tutteLeAule, LocalDate data, LocalTime oraInizio, LocalTime oraFine){
+        Objects.requireNonNull(tutteLeAule, "La lista delle aule non può essere null.");
+        Objects.requireNonNull(data, "La data non può essere null.");
+        Objects.requireNonNull(oraInizio, "L'ora di inizio non può essere null.");
+        Objects.requireNonNull(oraFine, "L'ora di fine non può essere null.");
+
+        if (!oraInizio.isBefore(oraFine)){
+            throw new IllegalArgumentException("L'ora di inizio deve precedere quella di fine.");
+        }
+        LocalDateTime inizioRichiesto = LocalDateTime.of(data, oraInizio);
+        LocalDateTime fineRichiesta = LocalDateTime.of(data, oraFine);
+        List<Aula> libere = new ArrayList<>();
+        for (Aula aula : tutteLeAule){
+            if (aula == null){
+                continue;
+            }
+            boolean occupata = false;
+            for (Prenotazione p : listaPrenotazioni){
+                if (stessaAula(p.getAula(), aula) && siSovrappongono(p.getInizio(), p.getFine(), inizioRichiesto, fineRichiesta)){
+                    occupata = true;
+                    break;
+                }
+            }
+            if (!occupata){
+                libere.add(aula);
+            }
+        }
+        return libere;
+  
     }
 
     /**
@@ -174,7 +229,9 @@ public class GestorePrenotazioni {
      * @post la lista interna non viene modificata
      */
     public List<Prenotazione> getTutteLePrenotazioni() {
-        throw new UnsupportedOperationException("Da implementare");
+      List<Prenotazione> risultato = new ArrayList<>(listaPrenotazioni);
+        risultato.sort(Comparator.comparing(Prenotazione::getInizio).thenComparing(Prenotazione::getFine));
+        return risultato;
     }
 
     /**
@@ -185,7 +242,15 @@ public class GestorePrenotazioni {
      * @post la lista interna non viene modificata
      */
     public List<Prenotazione> getPrenotazioniPerAula(Aula aula) {
-        throw new UnsupportedOperationException("Da implementare");
+        Objects.requireNonNull(aula, "L'aula non può essere null.");
+        List<Prenotazione> risultato = new ArrayList<>();
+        for (Prenotazione p : listaPrenotazioni){
+            if (stessaAula(p.getAula(), aula)) {
+                risultato.add(p);
+            }
+        }
+        risultato.sort(Comparator.comparing(Prenotazione::getInizio).thenComparing(Prenotazione::getFine));
+        return risultato;
     }
 
     /**
@@ -195,8 +260,17 @@ public class GestorePrenotazioni {
      * @pre docente != null
      * @post la lista interna non viene modificata
      */
-    public List<Prenotazione> getPrenotazioniPerDocente(Docente docente) {
-        throw new UnsupportedOperationException("Da implementare");
+    public List<Prenotazione> getPrenotazioniPerDocente(Docente docente){
+        Objects.requireNonNull(docente, "Il docente non può essere null.");
+
+        List<Prenotazione> risultato = new ArrayList<>();
+        for (Prenotazione p : listaPrenotazioni){
+            if (stessoDocente(p.getDocenteResponsabile(), docente)){
+                risultato.add(p);
+            }
+        }
+        risultato.sort(Comparator.comparing(Prenotazione::getInizio).thenComparing(Prenotazione::getFine));
+        return risultato;
     }
     
     
@@ -246,6 +320,46 @@ public class GestorePrenotazioni {
         } catch (IOException errore){
             ripristina.run();
             throw new IllegalStateException("Impossibile salvare le prenotazioni nell'archivio.", errore);
+        }
+    }
+    private int trovaIndicePrenotazione(Prenotazione target) {
+        for (int i = 0; i < listaPrenotazioni.size(); i++) {
+            Prenotazione p = listaPrenotazioni.get(i);
+            if (p == target || (stessaAula(p.getAula(), target.getAula()) && stessoDocente(p.getDocenteResponsabile(), target.getDocenteResponsabile()) && p.getTipoAttivita() == target.getTipoAttivita() && Objects.equals(p.getInizio(), target.getInizio()) && Objects.equals(p.getFine(), target.getFine()) && Objects.equals(p.getDenominazioneAttivita(), target.getDenominazioneAttivita()) && Objects.equals(p.getIdSerie(), target.getIdSerie()))) {
+                return i;
+            }
+        }
+        return -1;
+    }
+private void aggiornaTermineSerieResidua(String idSerie) {
+        LocalDate ultimaDataRimasta = null;
+        for (Prenotazione p : listaPrenotazioni) {
+            if (idSerie.equals(p.getIdSerie())) {
+                LocalDate dataOccorrenza = p.getInizio().toLocalDate();
+                if (ultimaDataRimasta == null || dataOccorrenza.isAfter(ultimaDataRimasta)) {
+                    ultimaDataRimasta = dataOccorrenza;
+                }
+            }
+        }
+
+        if (ultimaDataRimasta == null) {
+            return;
+        }
+
+        for (int i = 0; i < listaPrenotazioni.size(); i++) {
+            Prenotazione p = listaPrenotazioni.get(i);
+            if (idSerie.equals(p.getIdSerie())) {
+                listaPrenotazioni.set(i, new Prenotazione(
+                        p.getAula(),
+                        p.getDocenteResponsabile(),
+                        p.getTipoAttivita(),
+                        p.getDenominazioneAttivita(),
+                        p.getInizio(),
+                        p.getFine(),
+                        p.isRicorrenzaSettimanale(),
+                        ultimaDataRimasta,
+                        p.getIdSerie()));
+            }
         }
     }
 }
