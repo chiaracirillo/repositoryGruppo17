@@ -31,7 +31,7 @@ public class GestoreAule {
     }
     
     /**
-     * @brief salva la lista corrente delle aule sull'archivio se dispobinile
+     * @brief salva la lista corrente delle aule sull'archivio se disponibile
      */
     private void salvaSuArchivio(){
         if(this.storage !=null){
@@ -45,7 +45,7 @@ public class GestoreAule {
     
     /**
      * @brief cerca l'indice di un'aula nella lista in base al codice (case-insensitive)
-     * @param codcie (codcie identificativo dell'aula)
+     * @param codcie (codice identificativo dell'aula)
      * @return indice dell'aula se trovata, altrimenti -1
      */
     private int trovaIndicePerCodice(String codice){
