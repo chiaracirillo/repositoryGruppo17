@@ -8,7 +8,14 @@ package it.unisa.diem.softeng.gestioneaule.storage;
 import it.unisa.diem.softeng.gestioneaule.model.Aula;
 import it.unisa.diem.softeng.gestioneaule.model.Docente;
 import it.unisa.diem.softeng.gestioneaule.model.Prenotazione;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
 /**
  *
@@ -25,6 +32,7 @@ public class ArchivioFileStorage implements ArchivioStorage {
     private final String percorsoFileAule;
     private final String percorsoFileDocenti;
     private final String percorsoFilePrenotazioni;
+    private static final String separatore = ";"; 
 
     /**
      * @brief Costruttore della classe ArchivioFileStorage.
@@ -39,6 +47,20 @@ public class ArchivioFileStorage implements ArchivioStorage {
         this.percorsoFileDocenti = percorsoFileDocenti;
         this.percorsoFilePrenotazioni = percorsoFilePrenotazioni;
     }
+    
+    /**
+     * @brief Crea le cartelle padre del file se non esistono ancora.
+     * @param path Percorso del file di destinazione.
+     * @throws IOException In caso di errore nella creazione delle cartelle.
+     */
+    private void preparaCartellaPadre(Path path) throws IOException {
+        
+        Path parent = path.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+            
+        }
+    }
 
     /**
      * @brief Salva l'elenco delle aule sul file locale configurato.
@@ -49,7 +71,23 @@ public class ArchivioFileStorage implements ArchivioStorage {
      */
     @Override
     public void salvaAule(List<Aula> aule) throws IOException {
-        throw new UnsupportedOperationException("Da implementare nella fase di sviluppo.");
+        if (aule == null) {
+            throw new IllegalArgumentException("La lista delle aule non può essere null.");
+        }
+        
+        Path path = Paths.get(percorsoFileAule);
+        preparaCartellaPadre(path);
+        
+        try (BufferedWriter writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
+            for (Aula a : aule) {
+                writer.write(a.getCodice() + separatore
+                        + a.getNome() + separatore
+                        + a.getEdificio() + separatore
+                        + a.getPiano() + separatore
+                        + a.getCapienza());
+                writer.newLine();
+            }
+        }
     }
 
     /**
@@ -61,7 +99,32 @@ public class ArchivioFileStorage implements ArchivioStorage {
      */
     @Override
     public List<Aula> caricaAule() throws IOException {
-        throw new UnsupportedOperationException("Da implementare nella fase di sviluppo.");
+        List<Aula> aule = new ArrayList<>();
+        Path path = Paths.get(percorsoFileAule);
+        if (!Files.exists(path)) {
+            return aule;
+        }
+        
+        try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+            String riga;
+            while ((riga = reader.readLine()) != null) {
+                if (riga.trim().isEmpty()) {
+                    continue;
+                }              
+                String[] campi = riga.split(separatore, -1);
+                if (campi.length != 5) {
+                    throw new IOException("Riga non valida nel file aule: " + riga);
+                }
+                try {
+                    int piano = Integer.parseInt(campi[3].trim());
+                    int capienza = Integer.parseInt(campi[4].trim());
+                    aule.add(new Aula(campi[0], campi[1], campi[2], piano, capienza));
+                } catch (NumberFormatException e) {
+                    throw new IOException("Valore numerico non valido nel file aule: " + riga, e);
+                }
+            }
+        }
+        return aule;
     }
 
     /**
