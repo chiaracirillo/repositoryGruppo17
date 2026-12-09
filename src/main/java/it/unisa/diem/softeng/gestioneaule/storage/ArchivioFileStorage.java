@@ -136,7 +136,21 @@ public class ArchivioFileStorage implements ArchivioStorage {
      */
     @Override
     public void salvaDocenti(List<Docente> docenti) throws IOException {
-        throw new UnsupportedOperationException("Da implementare nella fase di sviluppo.");
+        if (docenti == null) {
+            throw new IllegalArgumentException("La lista dei docenti non può essere null.");
+        }
+
+        Path path = Paths.get(percorsoFileDocenti);
+        preparaCartellaPadre(path);
+
+        try (BufferedWriter writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
+            for (Docente d : docenti) {
+                writer.write(d.getEmail() + separatore
+                        + d.getNome() + separatore
+                        + d.getCognome());
+                writer.newLine();
+            }
+        }
     }
 
     /**
@@ -148,7 +162,26 @@ public class ArchivioFileStorage implements ArchivioStorage {
      */
     @Override
     public List<Docente> caricaDocenti() throws IOException {
-        throw new UnsupportedOperationException("Da implementare nella fase di sviluppo.");
+        List<Docente> docenti = new ArrayList<>();
+        Path path = Paths.get(percorsoFileDocenti);
+        if (!Files.exists(path)) {
+            return docenti;
+        }
+
+        try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+            String riga;
+            while ((riga = reader.readLine()) != null) {
+                if (riga.trim().isEmpty()) {
+                    continue;
+                }
+                String[] campi = riga.split(separatore, -1);
+                if (campi.length != 3) {
+                    throw new IOException("Riga non valida nel file docenti: " + riga);
+                }
+                docenti.add(new Docente(campi[0], campi[1], campi[2]));
+            }
+        }
+        return docenti;
     }
 
     /**
