@@ -8,6 +8,7 @@ package it.unisa.diem.softeng.gestioneaule.storage;
 import it.unisa.diem.softeng.gestioneaule.model.Aula;
 import it.unisa.diem.softeng.gestioneaule.model.Docente;
 import it.unisa.diem.softeng.gestioneaule.model.Prenotazione;
+import it.unisa.diem.softeng.gestioneaule.model.TipoAttivita;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -15,8 +16,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 /**
  *
  * @author ariannaapicella
@@ -32,7 +38,7 @@ public class ArchivioFileStorage implements ArchivioStorage {
     private final String percorsoFileAule;
     private final String percorsoFileDocenti;
     private final String percorsoFilePrenotazioni;
-    private static final String separatore = ";"; 
+    private static final String separatore = ";";
 
     /**
      * @brief Costruttore della classe ArchivioFileStorage.
@@ -47,19 +53,47 @@ public class ArchivioFileStorage implements ArchivioStorage {
         this.percorsoFileDocenti = percorsoFileDocenti;
         this.percorsoFilePrenotazioni = percorsoFilePrenotazioni;
     }
-    
+
     /**
      * @brief Crea le cartelle padre del file se non esistono ancora.
      * @param path Percorso del file di destinazione.
      * @throws IOException In caso di errore nella creazione delle cartelle.
      */
     private void preparaCartellaPadre(Path path) throws IOException {
-        
         Path parent = path.getParent();
         if (parent != null) {
             Files.createDirectories(parent);
-            
         }
+    }
+
+    /**
+     * @brief Codifica i caratteri speciali (;, a capo, %) per preservare il formato CSV.
+     * @param testo Stringa originale da salvare.
+     * @return Stringa codificata sicura per la scrittura su singola riga.
+     */
+    private String escape(String testo) {
+        if (testo == null) {
+            return "";
+        }
+        return testo.replace("%", "%25")
+                .replace(";", "%3B")
+                .replace("\r", "%0D")
+                .replace("\n", "%0A");
+    }
+
+    /**
+     * @brief Decodifica i caratteri speciali precedentemente codificati con escape().
+     * @param testo Stringa letta dal file CSV.
+     * @return Stringa originale ripristinata.
+     */
+    private String unescape(String testo) {
+        if (testo == null) {
+            return "";
+        }
+        return testo.replace("%0A", "\n")
+                .replace("%0D", "\r")
+                .replace("%3B", ";")
+                .replace("%25", "%");
     }
 
     /**
@@ -74,15 +108,15 @@ public class ArchivioFileStorage implements ArchivioStorage {
         if (aule == null) {
             throw new IllegalArgumentException("La lista delle aule non può essere null.");
         }
-        
+
         Path path = Paths.get(percorsoFileAule);
         preparaCartellaPadre(path);
-        
+
         try (BufferedWriter writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
             for (Aula a : aule) {
-                writer.write(a.getCodice() + separatore
-                        + a.getNome() + separatore
-                        + a.getEdificio() + separatore
+                writer.write(escape(a.getCodice()) + separatore
+                        + escape(a.getNome()) + separatore
+                        + escape(a.getEdificio()) + separatore
                         + a.getPiano() + separatore
                         + a.getCapienza());
                 writer.newLine();
@@ -104,13 +138,13 @@ public class ArchivioFileStorage implements ArchivioStorage {
         if (!Files.exists(path)) {
             return aule;
         }
-        
+
         try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             String riga;
             while ((riga = reader.readLine()) != null) {
                 if (riga.trim().isEmpty()) {
                     continue;
-                }              
+                }
                 String[] campi = riga.split(separatore, -1);
                 if (campi.length != 5) {
                     throw new IOException("Riga non valida nel file aule: " + riga);
@@ -118,7 +152,7 @@ public class ArchivioFileStorage implements ArchivioStorage {
                 try {
                     int piano = Integer.parseInt(campi[3].trim());
                     int capienza = Integer.parseInt(campi[4].trim());
-                    aule.add(new Aula(campi[0], campi[1], campi[2], piano, capienza));
+                    aule.add(new Aula(unescape(campi[0]), unescape(campi[1]), unescape(campi[2]), piano, capienza));
                 } catch (NumberFormatException e) {
                     throw new IOException("Valore numerico non valido nel file aule: " + riga, e);
                 }
@@ -145,9 +179,9 @@ public class ArchivioFileStorage implements ArchivioStorage {
 
         try (BufferedWriter writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
             for (Docente d : docenti) {
-                writer.write(d.getEmail() + separatore
-                        + d.getNome() + separatore
-                        + d.getCognome());
+                writer.write(escape(d.getEmail()) + separatore
+                        + escape(d.getNome()) + separatore
+                        + escape(d.getCognome()));
                 writer.newLine();
             }
         }
@@ -178,7 +212,7 @@ public class ArchivioFileStorage implements ArchivioStorage {
                 if (campi.length != 3) {
                     throw new IOException("Riga non valida nel file docenti: " + riga);
                 }
-                docenti.add(new Docente(campi[0], campi[1], campi[2]));
+                docenti.add(new Docente(unescape(campi[0]), unescape(campi[1]), unescape(campi[2])));
             }
         }
         return docenti;
@@ -193,7 +227,30 @@ public class ArchivioFileStorage implements ArchivioStorage {
      */
     @Override
     public void salvaPrenotazioni(List<Prenotazione> prenotazioni) throws IOException {
-        throw new UnsupportedOperationException("Da implementare nella fase di sviluppo.");
+        if (prenotazioni == null) {
+            throw new IllegalArgumentException("La lista delle prenotazioni non può essere null.");
+        }
+
+        Path path = Paths.get(percorsoFilePrenotazioni);
+        preparaCartellaPadre(path);
+
+        try (BufferedWriter writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
+            for (Prenotazione p : prenotazioni) {
+                String termine = (p.getTermineRicorrenza() != null) ? p.getTermineRicorrenza().toString() : "";
+                String idSerie = (p.getIdSerie() != null) ? escape(p.getIdSerie()) : "";
+
+                writer.write(escape(p.getAula().getCodice()) + separatore
+                        + escape(p.getDocenteResponsabile().getEmail()) + separatore
+                        + p.getTipoAttivita().name() + separatore
+                        + escape(p.getDenominazioneAttivita()) + separatore
+                        + p.getInizio().toString() + separatore
+                        + p.getFine().toString() + separatore
+                        + p.isRicorrenzaSettimanale() + separatore
+                        + termine + separatore
+                        + idSerie);
+                writer.newLine();
+            }
+        }
     }
 
     /**
@@ -205,6 +262,61 @@ public class ArchivioFileStorage implements ArchivioStorage {
      */
     @Override
     public List<Prenotazione> caricaPrenotazioni() throws IOException {
-        throw new UnsupportedOperationException("Da implementare nella fase di sviluppo.");
+        List<Prenotazione> prenotazioni = new ArrayList<>();
+        Path path = Paths.get(percorsoFilePrenotazioni);
+        if (!Files.exists(path)) {
+            return prenotazioni;
+        }
+
+        Map<String, Aula> mappaAule = new HashMap<>();
+        for (Aula a : caricaAule()) {
+            mappaAule.put(a.getCodice(), a);
+        }
+
+        Map<String, Docente> mappaDocenti = new HashMap<>();
+        for (Docente d : caricaDocenti()) {
+            mappaDocenti.put(d.getEmail(), d);
+        }
+
+        try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+            String riga;
+            while ((riga = reader.readLine()) != null) {
+                if (riga.trim().isEmpty()) {
+                    continue;
+                }
+                String[] campi = riga.split(separatore, -1);
+                if (campi.length != 9) {
+                    throw new IOException("Riga non valida nel file prenotazioni: " + riga);
+                }
+
+                String codiceAula = unescape(campi[0]);
+                String emailDocente = unescape(campi[1]);
+                Aula aula = mappaAule.get(codiceAula);
+                Docente docente = mappaDocenti.get(emailDocente);
+
+                if (aula == null) {
+                    throw new IOException("Riferimento ad aula inesistente nel file prenotazioni: " + codiceAula);
+                }
+                if (docente == null) {
+                    throw new IOException("Riferimento a docente inesistente nel file prenotazioni: " + emailDocente);
+                }
+
+                try {
+                    TipoAttivita tipo = TipoAttivita.valueOf(campi[2].trim());
+                    String denominazione = unescape(campi[3]);
+                    LocalDateTime inizio = LocalDateTime.parse(campi[4].trim());
+                    LocalDateTime fine = LocalDateTime.parse(campi[5].trim());
+                    boolean ricorrente = Boolean.parseBoolean(campi[6].trim());
+                    LocalDate termine = campi[7].trim().isEmpty() ? null : LocalDate.parse(campi[7].trim());
+                    String idSerie = campi[8].isEmpty() ? null : unescape(campi[8]);
+
+                    prenotazioni.add(new Prenotazione(
+                            aula, docente, tipo, denominazione, inizio, fine, ricorrente, termine, idSerie));
+                } catch (IllegalArgumentException | DateTimeParseException e) {
+                    throw new IOException("Formato dati non valido nel file prenotazioni: " + riga, e);
+                }
+            }
+        }
+        return prenotazioni;
     }
 }
