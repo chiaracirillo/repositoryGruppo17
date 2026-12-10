@@ -4,6 +4,7 @@
  * and open the template in the editor.
  */
 package it.unisa.diem.softeng.gestioneaule.service;
+
 import it.unisa.diem.softeng.gestioneaule.model.Aula;
 import it.unisa.diem.softeng.gestioneaule.model.Docente;
 import it.unisa.diem.softeng.gestioneaule.model.Prenotazione;
@@ -21,27 +22,34 @@ import org.junit.jupiter.api.Test;
  * @author giusi
  */
 public class GestoreAuleTest {
+
+    private List<Aula> archivioSimulato;
+    private boolean simulaErroreSalvataggio;
     private ArchivioStorage storageInMemoria;
     private GestoreAule gestore;
     private Aula aula1;
     private Aula aula2;
 
     /**
-     * @brief inizializza uno storage fittizio in memoria e un nuovo GestoreAule prima di ogni test
+     * @brief inizializza storage simulato, gestore e aule di prova prima di ogni test
      */
     @BeforeEach
     public void setUp() {
-        storageInMemoria = new ArchivioStorage() {
-            private List<Aula> auleSalvate = new ArrayList<>();
+        archivioSimulato = new ArrayList<>();
+        simulaErroreSalvataggio = false;
 
+        storageInMemoria = new ArchivioStorage() {
             @Override
             public void salvaAule(List<Aula> aule) throws IOException {
-                this.auleSalvate = new ArrayList<>(aule);
+                if (simulaErroreSalvataggio) {
+                    throw new IOException("Errore simulato di scrittura aule");
+                }
+                archivioSimulato = new ArrayList<>(aule);
             }
 
             @Override
             public List<Aula> caricaAule() throws IOException {
-                return new ArrayList<>(auleSalvate);
+                return new ArrayList<>(archivioSimulato);
             }
 
             @Override
@@ -69,21 +77,32 @@ public class GestoreAuleTest {
     }
 
     /**
+     * @brief verifica che il costruttore carichi eventuali aule già presenti nell'archivio
+     */
+    @Test
+    public void testCaricamentoInizialeDaStorage() {
+        archivioSimulato.add(aula1);
+        GestoreAule gestoreCaricato = new GestoreAule(storageInMemoria);
+
+        Assertions.assertEquals(1, gestoreCaricato.getElencoAule().size());
+        Assertions.assertEquals("A1", gestoreCaricato.getElencoAule().get(0).getCodice());
+    }
+
+    /**
      * @brief verifica che inserisciAula aggiunga un'aula valida e rifiuti duplicati o dati nulli
      */
     @Test
     public void testInserisciAula() {
         Assertions.assertTrue(gestore.inserisciAula(aula1));
         Assertions.assertEquals(1, gestore.getElencoAule().size());
-
-        // Duplicato (anche con codice case-insensitive)
-        Aula duplicata = new Aula("a1", "Altra", "F2", 1, 50);
+        Assertions.assertEquals(1, archivioSimulato.size());
+        Aula duplicata = new Aula("a1", "Altra", "Edificio F2", 1, 50);
         Assertions.assertFalse(gestore.inserisciAula(duplicata));
         Assertions.assertFalse(gestore.inserisciAula(null));
     }
 
     /**
-     * @brief verifica che modificaAula aggiorni un'aula esistente e gestisca codici inesistenti o conflitti
+     * @brief verifica che modificaAula aggiorni un'aula esistente mantenendo lo stesso codice
      */
     @Test
     public void testModificaAula() {
@@ -94,13 +113,9 @@ public class GestoreAuleTest {
         Assertions.assertTrue(gestore.modificaAula("A1", modificata));
         Assertions.assertEquals("Aula P1 Ristrutturata", gestore.getElencoAule().get(0).getNome());
         Assertions.assertEquals(150, gestore.getElencoAule().get(0).getCapienza());
-
-        // Codice inesistente
         Assertions.assertFalse(gestore.modificaAula("INESISTENTE", modificata));
-
-        // Nuovo codice già usato da aula2
-        Aula conflittoCodice = new Aula("A2", "Conflitto", "F2", 1, 60);
-        Assertions.assertFalse(gestore.modificaAula("A1", conflittoCodice));
+        Aula cambioCodice = new Aula("A3", "Nuovo Codice", "Edificio F2", 1, 60);
+        Assertions.assertFalse(gestore.modificaAula("A1", cambioCodice));
     }
 
     /**
@@ -112,6 +127,16 @@ public class GestoreAuleTest {
         Assertions.assertTrue(gestore.eliminaAula("A1"));
         Assertions.assertTrue(gestore.getElencoAule().isEmpty());
         Assertions.assertFalse(gestore.eliminaAula("A1"));
+    }
+
+    /**
+     * @brief verifica che un errore di salvataggio su storage restituisca false e faccia rollback
+     */
+    @Test
+    public void testErroreSalvataggioSuStorage() {
+        simulaErroreSalvataggio = true;
+        Assertions.assertFalse(gestore.inserisciAula(aula1));
+        Assertions.assertTrue(gestore.getElencoAule().isEmpty());
     }
 
     /**
