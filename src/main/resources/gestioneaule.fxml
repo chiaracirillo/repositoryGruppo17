@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
 
 <BorderPane xmlns="http://javafx.com/javafx/8"
             xmlns:fx="http://javafx.com/fxml/1"
@@ -19,10 +25,30 @@
         </VBox>
     </top>
 
-    <center>
-        <VBox alignment="CENTER">
-            <Label text="Benvenuta/o in Gestione Aule"/>
-        </VBox>
-    </center>
+    
+<center>
+    <TabPane tabClosingPolicy="UNAVAILABLE">
+        <tabs>
+            
+<Tab text="Aule">
+    <content>
+        <TableView>
+            <columns>
+                <TableColumn text="Codice" prefWidth="90"/>
+                <TableColumn text="Nome Aula" prefWidth="130"/>
+                <TableColumn text="Edificio" prefWidth="120"/>
+                <TableColumn text="Piano" prefWidth="90"/>
+                <TableColumn text="Capienza" prefWidth="110"/>
+            </columns>
+        </TableView>
+    </content>
+</Tab>
+
+            <Tab text="Docenti"/>
+            <Tab text="Prenotazioni"/>
+        </tabs>
+    </TabPane>
+</center>
+
 
 </BorderPane>
