@@ -37,7 +37,7 @@ public class GestoreAule {
                     this.listaAule.addAll(caricate);
                 }
             } catch (IOException ex) {
-                System.err.println("Errore durante il caricamento delle aule: " + ex.getMessage());
+                throw new IllegalStateException("Impossibile caricare l'archivio delle aule.", ex);
             }
         }
     }

@@ -38,7 +38,7 @@ public class GestoreDocenti {
                     this.listaDocenti.addAll(caricati);
                 }
             } catch (IOException ex) {
-                System.err.println("Errore durante il caricamento dei docenti: " + ex.getMessage());
+                throw new IllegalStateException("Impossibile caricare l'archivio dei docenti.", ex);
             }
         }
     }
