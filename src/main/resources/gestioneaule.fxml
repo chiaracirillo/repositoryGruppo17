@@ -16,313 +16,147 @@
 <BorderPane xmlns="http://javafx.com/javafx/8"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="it.unisa.diem.softeng.gestioneaule.ui.MainController"
-            prefWidth="850.0" prefHeight="400.0">
+            prefWidth="900.0" prefHeight="500.0">
 
     <top>
         <VBox alignment="CENTER" spacing="10.0"
-              style="-fx-background-color: #1f4e79; -fx-padding: 24;">
-
-            <Label
-                text="Gestione Aule"
-                style="-fx-text-fill: white; -fx-font-size: 24px; -fx-font-weight: bold;"/>
-
-            <Label
-                text="Sistema di prenotazione delle aule universitarie"
-                style="-fx-text-fill: white; -fx-font-size: 14px;"/>
-
+              style="-fx-background-color: #1f4e79; -fx-padding: 20;">
+            <Label text="Gestione Aule"
+                   style="-fx-text-fill: white; -fx-font-size: 24px; -fx-font-weight: bold;"/>
+            <Label text="Sistema di prenotazione delle aule universitarie"
+                   style="-fx-text-fill: white; -fx-font-size: 14px;"/>
         </VBox>
     </top>
 
     <center>
         <TabPane tabClosingPolicy="UNAVAILABLE">
-
             <tabs>
 
-                <!-- ====================== -->
                 <!-- SCHEDA AULE -->
-                <!-- ====================== -->
-
                 <Tab text="Aule">
                     <content>
-
-                        <VBox spacing="10.0"
-                              style="-fx-padding: 10;">
-
-                            <!-- Ricerca e filtri -->
-
-                            <HBox spacing="10.0">
-
-                                <TextField
-                                    fx:id="ricercaAule"
-                                    promptText="Cerca per nome o codice..."
-                                    prefWidth="260.0"/>
-
-                                <ComboBox
-                                    fx:id="filtroCapienzaAule"
-                                    promptText="Capienza min: Tutte"
-                                    prefWidth="220.0"/>
-
-                                <Button
-                                    fx:id="btnAzzeraFiltriAule"
-                                    text="Azzera Filtri"
-                                    prefWidth="130.0"
-                                    onAction="#handleAzzeraFiltriAule"/>
-
+                        <VBox spacing="10.0" style="-fx-padding: 10;">
+                            <HBox spacing="10.0" alignment="CENTER_LEFT">
+                                <TextField fx:id="ricercaAule"
+                                           promptText="Cerca per nome o codice..."
+                                           prefWidth="260.0"/>
+                                <ComboBox fx:id="filtroCapienzaAule"
+                                          editable="true"
+                                          promptText="Capienza min: Tutte"
+                                          prefWidth="220.0"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="btnAzzeraFiltriAule"
+                                        text="Azzera Filtri"
+                                        prefWidth="130.0"
+                                        onAction="#handleAzzeraFiltriAule"/>
                             </HBox>
 
-                            <!-- Tabella Aule -->
-
-                            <TableView
-                                fx:id="tabellaAule"
-                                VBox.vgrow="ALWAYS">
-
+                            <TableView fx:id="tabellaAule" VBox.vgrow="ALWAYS">
                                 <columns>
-
-                                    <TableColumn
-                                        fx:id="colonnaCodiceAule"
-                                        text="Codice"
-                                        prefWidth="90.0"/>
-
-                                    <TableColumn
-                                        fx:id="colonnaNomeAule"
-                                        text="Nome Aula"
-                                        prefWidth="130.0"/>
-
-                                    <TableColumn
-                                        fx:id="colonnaEdificioAule"
-                                        text="Edificio"
-                                        prefWidth="120.0"/>
-
-                                    <TableColumn
-                                        fx:id="colonnaPianoAule"
-                                        text="Piano"
-                                        prefWidth="90.0"/>
-
-                                    <TableColumn
-                                        fx:id="colonnaCapienzaAule"
-                                        text="Capienza"
-                                        prefWidth="110.0"/>
-
+                                    <TableColumn fx:id="colonnaCodiceAule" text="Codice" prefWidth="100.0"/>
+                                    <TableColumn fx:id="colonnaNomeAule" text="Nome Aula" prefWidth="200.0"/>
+                                    <TableColumn fx:id="colonnaEdificioAule" text="Edificio" prefWidth="160.0"/>
+                                    <TableColumn fx:id="colonnaPianoAule" text="Piano" prefWidth="100.0"/>
+                                    <TableColumn fx:id="colonnaCapienzaAule" text="Capienza" prefWidth="120.0"/>
                                 </columns>
                             </TableView>
 
-                            <!-- Pulsanti Aule -->
-
-                            <HBox alignment="CENTER_RIGHT"
-                                  spacing="10.0">
-
-                                <Button
-                                    fx:id="btnInserisciAula"
-                                    text="Inserisci"
-                                    prefWidth="110.0"
-                                    onAction="#handleInserisciAula"/>
-
-                                <Button
-                                    fx:id="btnModificaAula"
-                                    text="Modifica"
-                                    prefWidth="110.0"
-                                    onAction="#handleModificaAula"/>
-
-                                <Button
-                                    fx:id="btnEliminaAula"
-                                    text="Elimina"
-                                    prefWidth="110.0"
-                                    onAction="#handleEliminaAula"/>
-
+                            <HBox alignment="CENTER_RIGHT" spacing="10.0">
+                                <Button fx:id="btnInserisciAula" text="Inserisci" prefWidth="110.0"
+                                        onAction="#handleInserisciAula"/>
+                                <Button fx:id="btnModificaAula" text="Modifica" prefWidth="110.0"
+                                        onAction="#handleModificaAula"/>
+                                <Button fx:id="btnEliminaAula" text="Elimina" prefWidth="110.0"
+                                        onAction="#handleEliminaAula"/>
                             </HBox>
-
                         </VBox>
                     </content>
                 </Tab>
 
-
-                <!-- ====================== -->
                 <!-- SCHEDA DOCENTI -->
-                <!-- ====================== -->
-
                 <Tab text="Docenti">
                     <content>
-
-                        <VBox spacing="10.0"
-                              style="-fx-padding: 10;">
-
-                            <!-- Ricerca Docenti -->
-
-                            <HBox alignment="CENTER_LEFT"
-                                  spacing="10.0">
-
-                                <TextField
-                                    fx:id="ricercaDocenti"
-                                    promptText="Cerca per cognome o e-mail..."
-                                    prefWidth="390.0"/>
-
+                        <VBox spacing="10.0" style="-fx-padding: 10;">
+                            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                <TextField fx:id="ricercaDocenti"
+                                           promptText="Cerca per cognome o e-mail..."
+                                           prefWidth="390.0"/>
                                 <Region HBox.hgrow="ALWAYS"/>
-
-                                <Button
-                                    fx:id="btnAzzeraFiltriDocenti"
-                                    text="Azzera Filtri"
-                                    prefWidth="130.0"
-                                    onAction="#handleAzzeraFiltriDocenti"/>
-
+                                <Button fx:id="btnAzzeraFiltriDocenti"
+                                        text="Azzera Filtri"
+                                        prefWidth="130.0"
+                                        onAction="#handleAzzeraFiltriDocenti"/>
                             </HBox>
 
-                            <!-- Tabella Docenti -->
-
-                            <TableView
-                                fx:id="tabellaDocenti"
-                                VBox.vgrow="ALWAYS">
-
+                            <TableView fx:id="tabellaDocenti" VBox.vgrow="ALWAYS">
                                 <columns>
-
-                                    <TableColumn
-                                        fx:id="colonnaCognomeDocenti"
-                                        text="Cognome"
-                                        prefWidth="200.0"/>
-
-                                    <TableColumn
-                                        fx:id="colonnaNomeDocenti"
-                                        text="Nome"
-                                        prefWidth="160.0"/>
-
-                                    <TableColumn
-                                        fx:id="colonnaEmailDocenti"
-                                        text="E-mail Istituzionale"
-                                        prefWidth="300.0"/>
-
+                                    <TableColumn fx:id="colonnaCognomeDocenti" text="Cognome" prefWidth="220.0"/>
+                                    <TableColumn fx:id="colonnaNomeDocenti" text="Nome" prefWidth="180.0"/>
+                                    <TableColumn fx:id="colonnaEmailDocenti" text="E-mail Istituzionale" prefWidth="340.0"/>
                                 </columns>
                             </TableView>
 
-                            <!-- Pulsanti Docenti -->
-
-                            <HBox alignment="CENTER_RIGHT"
-                                  spacing="10.0">
-
-                                <Button
-                                    fx:id="btnInserisciDocente"
-                                    text="Inserisci"
-                                    prefWidth="110.0"
-                                    onAction="#handleInserisciDocente"/>
-
-                                <Button
-                                    fx:id="btnModificaDocente"
-                                    text="Modifica"
-                                    prefWidth="110.0"
-                                    onAction="#handleModificaDocente"/>
-
-                                <Button
-                                    fx:id="btnEliminaDocente"
-                                    text="Elimina"
-                                    prefWidth="110.0"
-                                    onAction="#handleEliminaDocente"/>
-
+                            <HBox alignment="CENTER_RIGHT" spacing="10.0">
+                                <Button fx:id="btnInserisciDocente" text="Inserisci" prefWidth="110.0"
+                                        onAction="#handleInserisciDocente"/>
+                                <Button fx:id="btnModificaDocente" text="Modifica" prefWidth="110.0"
+                                        onAction="#handleModificaDocente"/>
+                                <Button fx:id="btnEliminaDocente" text="Elimina" prefWidth="110.0"
+                                        onAction="#handleEliminaDocente"/>
                             </HBox>
-
                         </VBox>
                     </content>
                 </Tab>
 
-
-                <!-- ====================== -->
                 <!-- SCHEDA PRENOTAZIONI -->
-                <!-- ====================== -->
-
                 <Tab text="Prenotazioni">
                     <content>
-
-                        <VBox spacing="10.0"
-                              style="-fx-padding: 10;">
-
-                            <!-- Filtri Prenotazioni -->
-
-                            <HBox alignment="CENTER_LEFT"
-                                  spacing="10.0">
-
+                        <VBox spacing="10.0" style="-fx-padding: 10;">
+                            <HBox alignment="CENTER_LEFT" spacing="10.0">
                                 <Label text="Aula:"/>
-
-                                <ComboBox
-                                    fx:id="filtroAulaPrenotazioni"
-                                    promptText="Tutte"
-                                    prefWidth="140.0"/>
-
+                                <ComboBox fx:id="filtroAulaPrenotazioni"
+                                          promptText="Tutte"
+                                          prefWidth="165.0"/>
                                 <Label text="Docente:"/>
-
-                                <ComboBox
-                                    fx:id="filtroDocentePrenotazioni"
-                                    promptText="Tutti"
-                                    prefWidth="140.0"/>
-
+                                <ComboBox fx:id="filtroDocentePrenotazioni"
+                                          promptText="Tutti"
+                                          prefWidth="185.0"/>
+                                <Button fx:id="btnAzzeraFiltriPrenotazioni"
+                                        text="Azzera Filtri"
+                                        prefWidth="110.0"
+                                        onAction="#handleAzzeraFiltriPrenotazioni"/>
                                 <Region HBox.hgrow="ALWAYS"/>
-
-                                <Button
-                                    fx:id="btnVerificaDisponibilita"
-                                    text="Verifica Disponibilità"
-                                    prefWidth="170.0"/>
-
+                                <Button fx:id="btnVerificaDisponibilita"
+                                        text="Verifica Disponibilità"
+                                        prefWidth="165.0"
+                                        onAction="#handleVerificaDisponibilita"/>
                             </HBox>
 
-                            <!-- Tabella Prenotazioni -->
-
-                            <TableView
-                                fx:id="tabellaPrenotazioni"
-                                VBox.vgrow="ALWAYS">
-
+                            <TableView fx:id="tabellaPrenotazioni" VBox.vgrow="ALWAYS">
                                 <columns>
-
-                                    <TableColumn
-                                        fx:id="colonnaDataPrenotazioni"
-                                        text="Data"
-                                        prefWidth="115.0"/>
-
-                                    <TableColumn
-                                        fx:id="colonnaOrarioPrenotazioni"
-                                        text="Orario"
-                                        prefWidth="125.0"/>
-
-                                    <TableColumn
-                                        fx:id="colonnaAulaPrenotazioni"
-                                        text="Aula"
-                                        prefWidth="105.0"/>
-
-                                    <TableColumn
-                                        fx:id="colonnaDocentePrenotazioni"
-                                        text="Docente"
-                                        prefWidth="155.0"/>
-
-                                    <TableColumn
-                                        fx:id="colonnaTipoPrenotazioni"
-                                        text="Tipo"
-                                        prefWidth="115.0"/>
-
-                                    <TableColumn
-                                        fx:id="colonnaDenominazionePrenotazioni"
-                                        text="Denominazione"
-                                        prefWidth="195.0"/>
-
+                                    <TableColumn fx:id="colonnaDataPrenotazioni" text="Data" prefWidth="105.0"/>
+                                    <TableColumn fx:id="colonnaOrarioPrenotazioni" text="Orario" prefWidth="120.0"/>
+                                    <TableColumn fx:id="colonnaAulaPrenotazioni" text="Aula" prefWidth="135.0"/>
+                                    <TableColumn fx:id="colonnaDocentePrenotazioni" text="Docente" prefWidth="165.0"/>
+                                    <TableColumn fx:id="colonnaTipoPrenotazioni" text="Tipo" prefWidth="130.0"/>
+                                    <TableColumn fx:id="colonnaDenominazionePrenotazioni" text="Denominazione" prefWidth="205.0"/>
                                 </columns>
                             </TableView>
 
-                            <!-- Pulsanti Prenotazioni -->
-
-                            <HBox alignment="CENTER_RIGHT"
-                                  spacing="10.0">
-
-                                <Button
-                                    fx:id="btnNuovaPrenotazione"
-                                    text="Nuova Prenotazione"
-                                    prefWidth="160.0"/>
-
-                                <Button
-                                    fx:id="btnEliminaSingola"
-                                    text="Elimina Singola"
-                                    prefWidth="150.0"/>
-
-                                <Button
-                                    fx:id="btnEliminaSerieFutura"
-                                    text="Elimina Serie Futura"
-                                    prefWidth="170.0"/>
-
+                            <HBox alignment="CENTER_RIGHT" spacing="10.0">
+                                <Button fx:id="btnNuovaPrenotazione"
+                                        text="Nuova Prenotazione"
+                                        prefWidth="160.0"
+                                        onAction="#handleNuovaPrenotazione"/>
+                                <Button fx:id="btnEliminaSingola"
+                                        text="Elimina Singola"
+                                        prefWidth="150.0"
+                                        onAction="#handleEliminaPrenotazioneSingola"/>
+                                <Button fx:id="btnEliminaSerieFutura"
+                                        text="Elimina Serie Futura"
+                                        prefWidth="170.0"
+                                        onAction="#handleEliminaSerieFutura"/>
                             </HBox>
-
                         </VBox>
                     </content>
                 </Tab>
@@ -330,5 +164,4 @@
             </tabs>
         </TabPane>
     </center>
-
 </BorderPane>
