@@ -157,4 +157,60 @@ public class ArchivioFileStorageTest {
         Files.write(fileAule, Collections.singletonList("RIGA;INCOMPLETA"), StandardCharsets.UTF_8);
         Assertions.assertThrows(IOException.class, () -> storage.caricaAule());
     }
+
+    /**
+     * @brief Verifica il rifiuto di un file aule con capienza minore o uguale a zero.
+     */
+    @Test
+    public void testCaricaAuleCapienzaNonValidaLanciaIOException() throws IOException {
+        Files.write(fileAule, Collections.singletonList("A1;Aula Magna;Edificio F;1;0"), StandardCharsets.UTF_8);
+        Assertions.assertThrows(IOException.class, () -> storage.caricaAule());
+    }
+
+    /**
+     * @brief Verifica il rifiuto di un file docenti con email malformata.
+     */
+    @Test
+    public void testCaricaDocentiEmailNonValidaLanciaIOException() throws IOException {
+        Files.write(fileDocenti, Collections.singletonList("email_non_valida;Marco;Rossi"), StandardCharsets.UTF_8);
+        Assertions.assertThrows(IOException.class, () -> storage.caricaDocenti());
+    }
+
+    /**
+     * @brief Verifica il rifiuto di un file prenotazioni con campo booleano non valido.
+     */
+    @Test
+    public void testCaricaPrenotazioniBooleanoNonValidoLanciaIOException() throws IOException {
+        storage.salvaAule(Collections.singletonList(new Aula("A1", "Aula Magna", "Edificio F", 1, 200)));
+        storage.salvaDocenti(Collections.singletonList(new Docente("m.rossi@unisa.it", "Marco", "Rossi")));
+        String riga = "A1;m.rossi@unisa.it;LEZIONE;Analisi;2027-01-18T09:00;2027-01-18T11:00;forse;;";
+        Files.write(filePrenotazioni, Collections.singletonList(riga), StandardCharsets.UTF_8);
+
+        Assertions.assertThrows(IOException.class, () -> storage.caricaPrenotazioni());
+    }
+
+    /**
+     * @brief Verifica il rifiuto di un file prenotazioni con orario di inizio non precedente alla fine.
+     */
+    @Test
+    public void testCaricaPrenotazioniOrariNonValidiLanciaIOException() throws IOException {
+        storage.salvaAule(Collections.singletonList(new Aula("A1", "Aula Magna", "Edificio F", 1, 200)));
+        storage.salvaDocenti(Collections.singletonList(new Docente("m.rossi@unisa.it", "Marco", "Rossi")));
+        String riga = "A1;m.rossi@unisa.it;LEZIONE;Analisi;2027-01-18T11:00;2027-01-18T09:00;false;;";
+        Files.write(filePrenotazioni, Collections.singletonList(riga), StandardCharsets.UTF_8);
+
+        Assertions.assertThrows(IOException.class, () -> storage.caricaPrenotazioni());
+    }
+
+    /**
+     * @brief Verifica il rifiuto di un file prenotazioni con riferimento a un'aula inesistente.
+     */
+    @Test
+    public void testCaricaPrenotazioniRiferimentoInesistenteLanciaIOException() throws IOException {
+        storage.salvaDocenti(Collections.singletonList(new Docente("m.rossi@unisa.it", "Marco", "Rossi")));
+        String riga = "Z99;m.rossi@unisa.it;LEZIONE;Analisi;2027-01-18T09:00;2027-01-18T11:00;false;;";
+        Files.write(filePrenotazioni, Collections.singletonList(riga), StandardCharsets.UTF_8);
+
+        Assertions.assertThrows(IOException.class, () -> storage.caricaPrenotazioni());
+    }
 }
