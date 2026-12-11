@@ -8,8 +8,10 @@ package it.unisa.diem.softeng.gestioneaule.service;
 import it.unisa.diem.softeng.gestioneaule.model.Aula;
 import it.unisa.diem.softeng.gestioneaule.model.Docente;
 import it.unisa.diem.softeng.gestioneaule.model.Prenotazione;
+import it.unisa.diem.softeng.gestioneaule.model.TipoAttivita;
 import it.unisa.diem.softeng.gestioneaule.storage.ArchivioStorage;
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Assertions;
@@ -24,19 +26,23 @@ import org.junit.jupiter.api.Test;
 public class GestoreAuleTest {
 
     private List<Aula> archivioSimulato;
+    private List<Prenotazione> prenotazioniSimulate;
     private boolean simulaErroreSalvataggio;
+    private boolean simulaErroreCaricamento;
     private ArchivioStorage storageInMemoria;
     private GestoreAule gestore;
     private Aula aula1;
     private Aula aula2;
 
     /**
-     * @brief inizializza storage simulato, gestore e aule di prova prima di ogni test
+     * @brief Inizializza storage simulato, gestore e aule di prova prima di ogni test.
      */
     @BeforeEach
     public void setUp() {
         archivioSimulato = new ArrayList<>();
+        prenotazioniSimulate = new ArrayList<>();
         simulaErroreSalvataggio = false;
+        simulaErroreCaricamento = false;
 
         storageInMemoria = new ArchivioStorage() {
             @Override
@@ -49,6 +55,9 @@ public class GestoreAuleTest {
 
             @Override
             public List<Aula> caricaAule() throws IOException {
+                if (simulaErroreCaricamento) {
+                    throw new IOException("Errore simulato di lettura aule");
+                }
                 return new ArrayList<>(archivioSimulato);
             }
 
@@ -63,11 +72,12 @@ public class GestoreAuleTest {
 
             @Override
             public void salvaPrenotazioni(List<Prenotazione> prenotazioni) throws IOException {
+                prenotazioniSimulate = new ArrayList<>(prenotazioni);
             }
 
             @Override
             public List<Prenotazione> caricaPrenotazioni() throws IOException {
-                return new ArrayList<>();
+                return new ArrayList<>(prenotazioniSimulate);
             }
         };
 
@@ -77,7 +87,24 @@ public class GestoreAuleTest {
     }
 
     /**
-     * @brief verifica che il costruttore carichi eventuali aule già presenti nell'archivio
+     * @brief Verifica che il costruttore rifiuti uno storage null.
+     */
+    @Test
+    public void testCostruttoreStorageNullLanciaEccezione() {
+        Assertions.assertThrows(NullPointerException.class, () -> new GestoreAule(null));
+    }
+
+    /**
+     * @brief Verifica che un errore di lettura all'avvio lanci IllegalStateException.
+     */
+    @Test
+    public void testCostruttoreErroreCaricamentoLanciaEccezione() {
+        simulaErroreCaricamento = true;
+        Assertions.assertThrows(IllegalStateException.class, () -> new GestoreAule(storageInMemoria));
+    }
+
+    /**
+     * @brief Verifica che il costruttore carichi eventuali aule già presenti nell'archivio.
      */
     @Test
     public void testCaricamentoInizialeDaStorage() {
@@ -89,7 +116,7 @@ public class GestoreAuleTest {
     }
 
     /**
-     * @brief verifica che inserisciAula aggiunga un'aula valida e rifiuti duplicati o dati nulli
+     * @brief Verifica che inserisciAula aggiunga un'aula valida e rifiuti duplicati o dati nulli.
      */
     @Test
     public void testInserisciAula() {
@@ -102,7 +129,7 @@ public class GestoreAuleTest {
     }
 
     /**
-     * @brief verifica che modificaAula aggiorni un'aula esistente mantenendo lo stesso codice
+     * @brief Verifica che modificaAula aggiorni un'aula esistente mantenendo lo stesso codice.
      */
     @Test
     public void testModificaAula() {
@@ -119,7 +146,7 @@ public class GestoreAuleTest {
     }
 
     /**
-     * @brief verifica che eliminaAula rimuova un'aula esistente e restituisca false se assente
+     * @brief Verifica che eliminaAula rimuova un'aula esistente e restituisca false se assente.
      */
     @Test
     public void testEliminaAula() {
@@ -130,7 +157,64 @@ public class GestoreAuleTest {
     }
 
     /**
-     * @brief verifica che un errore di salvataggio su storage restituisca false e faccia rollback
+     * @brief Verifica il divieto di eliminare un'aula che ha prenotazioni associate.
+     */
+    @Test
+    public void testEliminaAulaBloccataSePresentiPrenotazioni() {
+        GestorePrenotazioni gestorePrenotazioni = new GestorePrenotazioni(storageInMemoria);
+        GestoreAule gestoreIntegrato = new GestoreAule(storageInMemoria, gestorePrenotazioni);
+        gestoreIntegrato.inserisciAula(aula1);
+
+        Docente docente = new Docente("m.rossi@unisa.it", "Marco", "Rossi");
+        Prenotazione prenotazione = new Prenotazione(
+                aula1,
+                docente,
+                TipoAttivita.LEZIONE,
+                "Analisi",
+                LocalDateTime.of(2027, 1, 18, 9, 0),
+                LocalDateTime.of(2027, 1, 18, 11, 0),
+                false,
+                null,
+                null);
+        gestorePrenotazioni.aggiungiPrenotazioneSingola(prenotazione);
+
+        Assertions.assertFalse(gestoreIntegrato.eliminaAula("A1"));
+        Assertions.assertEquals(1, gestoreIntegrato.getElencoAule().size());
+    }
+
+    /**
+     * @brief Verifica che la modifica di un'aula aggiorni il riferimento nelle prenotazioni associate.
+     */
+    @Test
+    public void testModificaAulaAggiornaRiferimentoInPrenotazioni() {
+        GestorePrenotazioni gestorePrenotazioni = new GestorePrenotazioni(storageInMemoria);
+        GestoreAule gestoreIntegrato = new GestoreAule(storageInMemoria, gestorePrenotazioni);
+        gestoreIntegrato.inserisciAula(aula1);
+
+        Docente docente = new Docente("m.rossi@unisa.it", "Marco", "Rossi");
+        Prenotazione prenotazione = new Prenotazione(
+                aula1,
+                docente,
+                TipoAttivita.LEZIONE,
+                "Analisi",
+                LocalDateTime.of(2027, 1, 18, 9, 0),
+                LocalDateTime.of(2027, 1, 18, 11, 0),
+                false,
+                null,
+                null);
+        gestorePrenotazioni.aggiungiPrenotazioneSingola(prenotazione);
+
+        Aula aggiornata = new Aula("A1", "Aula P1 Nuova", "Edificio F2", 1, 180);
+        Assertions.assertTrue(gestoreIntegrato.modificaAula("A1", aggiornata));
+
+        List<Prenotazione> prenotazioni = gestorePrenotazioni.getPrenotazioniPerAula(aggiornata);
+        Assertions.assertEquals(1, prenotazioni.size());
+        Assertions.assertEquals("Aula P1 Nuova", prenotazioni.get(0).getAula().getNome());
+        Assertions.assertEquals(180, prenotazioni.get(0).getAula().getCapienza());
+    }
+
+    /**
+     * @brief Verifica che un errore di salvataggio su storage restituisca false e faccia rollback.
      */
     @Test
     public void testErroreSalvataggioSuStorage() {
@@ -140,7 +224,23 @@ public class GestoreAuleTest {
     }
 
     /**
-     * @brief verifica che getElencoAule restituisca una copia senza esporre la lista interna
+     * @brief Verifica il rollback in caso di errore di salvataggio durante modifica ed eliminazione.
+     */
+    @Test
+    public void testRollbackModificaEdEliminaSuErroreStorage() {
+        gestore.inserisciAula(aula1);
+        simulaErroreSalvataggio = true;
+
+        Aula modificata = new Aula("A1", "Nome Fallito", "Edificio F2", 1, 90);
+        Assertions.assertFalse(gestore.modificaAula("A1", modificata));
+        Assertions.assertEquals("Aula P1", gestore.getElencoAule().get(0).getNome());
+
+        Assertions.assertFalse(gestore.eliminaAula("A1"));
+        Assertions.assertEquals(1, gestore.getElencoAule().size());
+    }
+
+    /**
+     * @brief Verifica che getElencoAule restituisca una copia senza esporre la lista interna.
      */
     @Test
     public void testGetElencoAule() {

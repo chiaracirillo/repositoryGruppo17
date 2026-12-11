@@ -314,4 +314,51 @@ public class GestorePrenotazioniTest {
         assertEquals(1, perDocente2.size());
         assertEquals("P2", perDocente2.get(0).getDenominazioneAttivita());
     }
+    
+    /**
+     * @brief Verifica che l'aggiornamento del riferimento docente modifichi le prenotazioni e le salvi.
+     */
+    @Test
+    public void testAggiornaRiferimentoDocenteSuccesso() {
+        gestore.aggiungiPrenotazioneSingola(creaSingola(aula1, docente1, dataBase, 9, 11, "P1"));
+        gestore.aggiungiPrenotazioneSingola(creaSingola(aula2, docente2, dataBase, 9, 11, "P2"));
+
+        Docente aggiornato = new Docente("mario.rossi@unisa.it", "Mario Alberto", "Rossi");
+        gestore.aggiornaRiferimentoDocente("rossi@unisa.it", aggiornato);
+
+        assertTrue(gestore.getPrenotazioniPerDocente(docente1).isEmpty());
+        List<Prenotazione> trovate = gestore.getPrenotazioniPerDocente(aggiornato);
+        assertEquals(1, trovate.size());
+        assertEquals("Mario Alberto", trovate.get(0).getDocenteResponsabile().getNome());
+        assertEquals("mario.rossi@unisa.it", storage.prenotazioniSalvate.get(0).getDocenteResponsabile().getEmail());
+    }
+
+    /**
+     * @brief Verifica il rollback dell'aggiornamento riferimento docente se il salvataggio fallisce.
+     */
+    @Test
+    public void testAggiornaRiferimentoDocenteRollbackSuErroreIO() {
+        gestore.aggiungiPrenotazioneSingola(creaSingola(aula1, docente1, dataBase, 9, 11, "P1"));
+        storage.fallisciSalvataggio = true;
+
+        Docente aggiornato = new Docente("mario.rossi@unisa.it", "Mario Alberto", "Rossi");
+        assertThrows(IllegalStateException.class,
+                () -> gestore.aggiornaRiferimentoDocente("rossi@unisa.it", aggiornato));
+        assertEquals("rossi@unisa.it", gestore.getTutteLePrenotazioni().get(0).getDocenteResponsabile().getEmail());
+    }
+
+    /**
+     * @brief Verifica che l'aggiornamento del riferimento aula sincronizzi i dati dell'aula nelle prenotazioni.
+     */
+    @Test
+    public void testAggiornaRiferimentoAulaSuccesso() {
+        gestore.aggiungiPrenotazioneSingola(creaSingola(aula1, docente1, dataBase, 9, 11, "P1"));
+
+        Aula aulaAggiornata = new Aula("A1", "Aula 1 Ristrutturata", "Edificio F", 1, 90);
+        gestore.aggiornaRiferimentoAula(aulaAggiornata);
+
+        Prenotazione aggiornata = gestore.getTutteLePrenotazioni().get(0);
+        assertEquals("Aula 1 Ristrutturata", aggiornata.getAula().getNome());
+        assertEquals(90, aggiornata.getAula().getCapienza());
+    }
 }

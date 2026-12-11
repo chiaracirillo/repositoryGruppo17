@@ -8,8 +8,10 @@ package it.unisa.diem.softeng.gestioneaule.service;
 import it.unisa.diem.softeng.gestioneaule.model.Aula;
 import it.unisa.diem.softeng.gestioneaule.model.Docente;
 import it.unisa.diem.softeng.gestioneaule.model.Prenotazione;
+import it.unisa.diem.softeng.gestioneaule.model.TipoAttivita;
 import it.unisa.diem.softeng.gestioneaule.storage.ArchivioStorage;
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Assertions;
@@ -24,7 +26,10 @@ import org.junit.jupiter.api.Test;
 public class GestoreDocentiTest {
 
     private List<Docente> archivioSimulato;
+    private List<Prenotazione> prenotazioniSimulate;
     private boolean simulaErroreSalvataggio;
+    private boolean simulaErroreCaricamento;
+    private boolean simulaErroreSalvataggioPrenotazioni;
     private ArchivioStorage storageInMemoria;
     private GestoreDocenti gestore;
     private Docente lauraBianchi;
@@ -32,12 +37,15 @@ public class GestoreDocentiTest {
     private Docente marcoRossi;
 
     /**
-     * @brief inizializza storage simulato, gestore e docenti di prova prima di ogni test
+     * @brief Inizializza storage simulato, gestore e docenti di prova prima di ogni test.
      */
     @BeforeEach
     public void setUp() {
         archivioSimulato = new ArrayList<>();
+        prenotazioniSimulate = new ArrayList<>();
         simulaErroreSalvataggio = false;
+        simulaErroreCaricamento = false;
+        simulaErroreSalvataggioPrenotazioni = false;
 
         storageInMemoria = new ArchivioStorage() {
             @Override
@@ -59,16 +67,23 @@ public class GestoreDocentiTest {
 
             @Override
             public List<Docente> caricaDocenti() throws IOException {
+                if (simulaErroreCaricamento) {
+                    throw new IOException("Errore simulato di lettura docenti");
+                }
                 return new ArrayList<>(archivioSimulato);
             }
 
             @Override
             public void salvaPrenotazioni(List<Prenotazione> prenotazioni) throws IOException {
+                if (simulaErroreSalvataggioPrenotazioni) {
+                    throw new IOException("Errore simulato di scrittura prenotazioni");
+                }
+                prenotazioniSimulate = new ArrayList<>(prenotazioni);
             }
 
             @Override
             public List<Prenotazione> caricaPrenotazioni() throws IOException {
-                return new ArrayList<>();
+                return new ArrayList<>(prenotazioniSimulate);
             }
         };
 
@@ -79,7 +94,24 @@ public class GestoreDocentiTest {
     }
 
     /**
-     * @brief verifica che il costruttore carichi eventuali docenti già presenti nell'archivio
+     * @brief Verifica che il costruttore rifiuti uno storage null.
+     */
+    @Test
+    public void testCostruttoreStorageNullLanciaEccezione() {
+        Assertions.assertThrows(NullPointerException.class, () -> new GestoreDocenti(null));
+    }
+
+    /**
+     * @brief Verifica che un errore di lettura all'avvio lanci IllegalStateException.
+     */
+    @Test
+    public void testCostruttoreErroreCaricamentoLanciaEccezione() {
+        simulaErroreCaricamento = true;
+        Assertions.assertThrows(IllegalStateException.class, () -> new GestoreDocenti(storageInMemoria));
+    }
+
+    /**
+     * @brief Verifica che il costruttore carichi eventuali docenti già presenti nell'archivio.
      */
     @Test
     public void testCaricamentoInizialeDaStorage() {
@@ -91,7 +123,7 @@ public class GestoreDocentiTest {
     }
 
     /**
-     * @brief verifica che inserisciDocente aggiunga un docente valido e rifiuti duplicati o dati invalidi
+     * @brief Verifica che inserisciDocente aggiunga un docente valido e rifiuti duplicati o dati invalidi.
      */
     @Test
     public void testInserisciDocente() {
@@ -106,7 +138,22 @@ public class GestoreDocentiTest {
     }
 
     /**
-     * @brief verifica che modificaDocente aggiorni i dati di un docente esistente
+     * @brief Verifica il rifiuto di email con formato non valido in inserimento e modifica.
+     */
+    @Test
+    public void testFormatoEmailNonValidoRifiutato() {
+        Assertions.assertFalse(gestore.inserisciDocente(new Docente("email_senza_chiocciola", "Marco", "Rossi")));
+        Assertions.assertFalse(gestore.inserisciDocente(new Docente("m.rossi@unisa", "Marco", "Rossi")));
+        Assertions.assertFalse(gestore.inserisciDocente(new Docente("m. rossi@unisa.it", "Marco", "Rossi")));
+        Assertions.assertTrue(gestore.getElencoDocenti().isEmpty());
+
+        gestore.inserisciDocente(marcoRossi);
+        Assertions.assertFalse(gestore.modificaDocente("m.rossi@unisa.it", new Docente("nonvalida@", "Marco", "Rossi")));
+        Assertions.assertEquals("m.rossi@unisa.it", gestore.getElencoDocenti().get(0).getEmail());
+    }
+
+    /**
+     * @brief Verifica che modificaDocente aggiorni i dati di un docente esistente.
      */
     @Test
     public void testModificaDocente() {
@@ -122,7 +169,71 @@ public class GestoreDocentiTest {
     }
 
     /**
-     * @brief verifica che eliminaDocente rimuova un docente esistente e restituisca false se assente
+     * @brief Verifica che modificaDocente aggiorni email e anagrafica anche nelle prenotazioni associate.
+     */
+    @Test
+    public void testModificaDocenteAggiornaRiferimentiNellePrenotazioni() {
+        GestorePrenotazioni gestorePrenotazioni = new GestorePrenotazioni(storageInMemoria);
+        GestoreDocenti gestoreIntegrato = new GestoreDocenti(storageInMemoria, gestorePrenotazioni);
+        gestoreIntegrato.inserisciDocente(marcoRossi);
+
+        Aula aula = new Aula("A1", "Aula Magna", "Edificio F", 1, 100);
+        Prenotazione prenotazione = new Prenotazione(
+                aula,
+                marcoRossi,
+                TipoAttivita.LEZIONE,
+                "Ingegneria del Software",
+                LocalDateTime.of(2027, 1, 18, 9, 0),
+                LocalDateTime.of(2027, 1, 18, 11, 0),
+                false,
+                null,
+                null);
+        gestorePrenotazioni.aggiungiPrenotazioneSingola(prenotazione);
+
+        Docente aggiornato = new Docente("marco.rossi@unisa.it", "Marco Antonio", "Rossi");
+        Assertions.assertTrue(gestoreIntegrato.modificaDocente("m.rossi@unisa.it", aggiornato));
+
+        Assertions.assertTrue(gestorePrenotazioni.getPrenotazioniPerDocente(marcoRossi).isEmpty());
+        List<Prenotazione> perNuovoDocente = gestorePrenotazioni.getPrenotazioniPerDocente(aggiornato);
+        Assertions.assertEquals(1, perNuovoDocente.size());
+        Assertions.assertEquals("marco.rossi@unisa.it", perNuovoDocente.get(0).getDocenteResponsabile().getEmail());
+        Assertions.assertEquals("Marco Antonio", perNuovoDocente.get(0).getDocenteResponsabile().getNome());
+        Assertions.assertEquals("marco.rossi@unisa.it", prenotazioniSimulate.get(0).getDocenteResponsabile().getEmail());
+    }
+
+    /**
+     * @brief Verifica il rollback di docenti e prenotazioni se il salvataggio delle prenotazioni fallisce dopo una modifica.
+     */
+    @Test
+    public void testRollbackModificaDocenteSeSalvataggioPrenotazioniFallisce() {
+        GestorePrenotazioni gestorePrenotazioni = new GestorePrenotazioni(storageInMemoria);
+        GestoreDocenti gestoreIntegrato = new GestoreDocenti(storageInMemoria, gestorePrenotazioni);
+        gestoreIntegrato.inserisciDocente(marcoRossi);
+
+        Aula aula = new Aula("A1", "Aula Magna", "Edificio F", 1, 100);
+        Prenotazione prenotazione = new Prenotazione(
+                aula,
+                marcoRossi,
+                TipoAttivita.LEZIONE,
+                "Ingegneria del Software",
+                LocalDateTime.of(2027, 1, 18, 9, 0),
+                LocalDateTime.of(2027, 1, 18, 11, 0),
+                false,
+                null,
+                null);
+        gestorePrenotazioni.aggiungiPrenotazioneSingola(prenotazione);
+
+        simulaErroreSalvataggioPrenotazioni = true;
+        Docente aggiornato = new Docente("marco.rossi@unisa.it", "Marco Antonio", "Rossi");
+
+        Assertions.assertFalse(gestoreIntegrato.modificaDocente("m.rossi@unisa.it", aggiornato));
+        Assertions.assertEquals("m.rossi@unisa.it", gestoreIntegrato.getElencoDocenti().get(0).getEmail());
+        Assertions.assertEquals("m.rossi@unisa.it", archivioSimulato.get(0).getEmail());
+        Assertions.assertEquals("m.rossi@unisa.it", gestorePrenotazioni.getTutteLePrenotazioni().get(0).getDocenteResponsabile().getEmail());
+    }
+
+    /**
+     * @brief Verifica che eliminaDocente rimuova un docente esistente e restituisca false se assente.
      */
     @Test
     public void testEliminaDocente() {
@@ -133,16 +244,42 @@ public class GestoreDocentiTest {
     }
 
     /**
-     * @brief verifica che getElencoDocenti restituisca i docenti ordinati per cognome e poi per nome
+     * @brief Verifica il divieto di eliminare un docente che ha prenotazioni associate.
+     */
+    @Test
+    public void testEliminaDocenteBloccataSePresentiPrenotazioni() {
+        GestorePrenotazioni gestorePrenotazioni = new GestorePrenotazioni(storageInMemoria);
+        GestoreDocenti gestoreIntegrato = new GestoreDocenti(storageInMemoria, gestorePrenotazioni);
+        gestoreIntegrato.inserisciDocente(marcoRossi);
+
+        Aula aula = new Aula("A1", "Aula Magna", "Edificio F", 1, 100);
+        Prenotazione prenotazione = new Prenotazione(
+                aula,
+                marcoRossi,
+                TipoAttivita.ESAME,
+                "Appello",
+                LocalDateTime.of(2027, 1, 18, 9, 0),
+                LocalDateTime.of(2027, 1, 18, 11, 0),
+                false,
+                null,
+                null);
+        gestorePrenotazioni.aggiungiPrenotazioneSingola(prenotazione);
+
+        Assertions.assertFalse(gestoreIntegrato.eliminaDocente("m.rossi@unisa.it"));
+        Assertions.assertEquals(1, gestoreIntegrato.getElencoDocenti().size());
+    }
+
+    /**
+     * @brief Verifica che getElencoDocenti restituisca i docenti ordinati per cognome e poi per nome.
      */
     @Test
     public void testGetElencoDocentiOrdinato() {
         Docente annaRossi = new Docente("a.rossi@unisa.it", "Anna", "Rossi");
 
-        gestore.inserisciDocente(marcoRossi);     
-        gestore.inserisciDocente(lauraBianchi);     
-        gestore.inserisciDocente(giovanniEsposito); 
-        gestore.inserisciDocente(annaRossi);     
+        gestore.inserisciDocente(marcoRossi);
+        gestore.inserisciDocente(lauraBianchi);
+        gestore.inserisciDocente(giovanniEsposito);
+        gestore.inserisciDocente(annaRossi);
 
         List<Docente> elenco = gestore.getElencoDocenti();
         Assertions.assertEquals(4, elenco.size());
@@ -161,12 +298,24 @@ public class GestoreDocentiTest {
     }
 
     /**
-     * @brief verifica che un errore di salvataggio su storage restituisca false e faccia rollback
+     * @brief Verifica che un errore di salvataggio su storage restituisca false e faccia rollback.
      */
     @Test
     public void testErroreSalvataggioSuStorage() {
         simulaErroreSalvataggio = true;
         Assertions.assertFalse(gestore.inserisciDocente(giovanniEsposito));
         Assertions.assertTrue(gestore.getElencoDocenti().isEmpty());
+    }
+
+    /**
+     * @brief Verifica il rollback in caso di errore di salvataggio durante l'eliminazione.
+     */
+    @Test
+    public void testRollbackEliminaDocenteSuErroreStorage() {
+        gestore.inserisciDocente(giovanniEsposito);
+        simulaErroreSalvataggio = true;
+
+        Assertions.assertFalse(gestore.eliminaDocente("g.esposito@unisa.it"));
+        Assertions.assertEquals(1, gestore.getElencoDocenti().size());
     }
 }
