@@ -5,6 +5,8 @@
  */
 package it.unisa.diem.softeng.gestioneaule.model;
 
+import java.util.Objects;
+
 /**
  * @brief Rappresenta un'aula prenotabile del sistema.
  *
@@ -27,22 +29,37 @@ public class Aula {
      * @param piano Piano dell'edificio.
      * @param capienza Numero massimo di posti disponibili.
      *
-     * @pre Codice, nome ed edificio devono essere presenti
-     *      e la capienza deve essere maggiore di zero.
+     * @pre Codice, nome ed edificio non sono null né vuoti; la capienza è maggiore di zero.
      * @post Gli attributi dell'aula contengono i valori ricevuti.
+     * @throws NullPointerException Se codice, nome o edificio sono null.
+     * @throws IllegalArgumentException Se codice, nome o edificio sono vuoti o la capienza è minore o uguale a zero.
      */
     public Aula(String codice, String nome, String edificio, int piano, int capienza) {
-        this.codice = codice;
-        this.nome = nome;
-        this.edificio = edificio;
+        this.codice = validaTesto(codice, "Il codice dell'aula");
+        this.nome = validaTesto(nome, "Il nome dell'aula");
+        this.edificio = validaTesto(edificio, "L'edificio dell'aula");
         this.piano = piano;
-        this.capienza = capienza;
+        this.capienza = validaCapienza(capienza);
+    }
+
+    private static String validaTesto(String valore, String nomeCampo) {
+        Objects.requireNonNull(valore, nomeCampo + " non può essere null.");
+        if (valore.trim().isEmpty()) {
+            throw new IllegalArgumentException(nomeCampo + " non può essere vuoto.");
+        }
+        return valore;
+    }
+
+    private static int validaCapienza(int capienza) {
+        if (capienza <= 0) {
+            throw new IllegalArgumentException("La capienza deve essere maggiore di zero.");
+        }
+        return capienza;
     }
 
     /**
      * @brief Restituisce il codice identificativo dell'aula.
      * @return Il codice dell'aula.
-     * @post Lo stato dell'aula rimane invariato.
      */
     public String getCodice() {
         return codice;
@@ -51,17 +68,18 @@ public class Aula {
     /**
      * @brief Modifica il nome dell'aula.
      * @param nome Nuovo nome dell'aula.
-     * @pre Il nome fornito non deve essere nullo o vuoto.
+     * @pre Il nome fornito non è null né vuoto.
      * @post Il nome dell'aula corrisponde al valore fornito.
+     * @throws NullPointerException Se nome è null.
+     * @throws IllegalArgumentException Se nome è vuoto.
      */
     public void setNome(String nome) {
-        this.nome = nome;
+        this.nome = validaTesto(nome, "Il nome dell'aula");
     }
 
     /**
      * @brief Restituisce il nome dell'aula.
      * @return Il nome dell'aula.
-     * @post Lo stato dell'aula rimane invariato.
      */
     public String getNome() {
         return nome;
@@ -70,7 +88,6 @@ public class Aula {
     /**
      * @brief Restituisce l'edificio in cui si trova l'aula.
      * @return L'edificio dell'aula.
-     * @post lo stato dell'aula rimane invariato.
      */
     public String getEdificio() {
         return edificio;
@@ -79,7 +96,6 @@ public class Aula {
     /**
      * @brief Restituisce il piano in cui si trova l'aula.
      * @return Il piano dell'aula.
-     * @post Lo stato dell'aula rimane invariato.
      */
     public int getPiano() {
         return piano;
@@ -88,7 +104,6 @@ public class Aula {
     /**
      * @brief Restituisce la capienza massima dell'aula.
      * @return Il numero massimo di posti disponibili.
-     * @post Lo stato dell'aula rimane invariato.
      */
     public int getCapienza() {
         return capienza;
@@ -97,11 +112,13 @@ public class Aula {
     /**
      * @brief Modifica l'edificio in cui si trova l'aula.
      * @param edificio Nuovo edificio dell'aula.
-     * @pre L'edificio fornito non deve essere nullo o vuoto.
+     * @pre L'edificio fornito non è null né vuoto.
      * @post L'edificio dell'aula corrisponde al valore fornito.
+     * @throws NullPointerException Se edificio è null.
+     * @throws IllegalArgumentException Se edificio è vuoto.
      */
     public void setEdificio(String edificio) {
-        this.edificio = edificio;
+        this.edificio = validaTesto(edificio, "L'edificio dell'aula");
     }
 
     /**
@@ -116,11 +133,12 @@ public class Aula {
     /**
      * @brief Modifica la capienza massima dell'aula.
      * @param capienza Nuova capienza dell'aula.
-     * @pre La capienza deve essere maggiore di zero.
+     * @pre La capienza è maggiore di zero.
      * @post La capienza dell'aula corrisponde al valore fornito.
+     * @throws IllegalArgumentException Se la capienza è minore o uguale a zero.
      */
     public void setCapienza(int capienza) {
-        this.capienza = capienza;
+        this.capienza = validaCapienza(capienza);
     }
 
 }
