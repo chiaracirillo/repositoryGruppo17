@@ -22,16 +22,16 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-/**
- *
- * @author ariannaapicella
- */
+
 /**
  * @brief Implementazione della persistenza dell'archivio su file locali di testo strutturati.
  *
  * Gestisce lettura e scrittura dei dati di aule, docenti e prenotazioni
  * senza dipendere da database esterni, preservando l'integrità dei riferimenti.
+ *
+ * @author ariannaapicella
  */
 public class ArchivioFileStorage implements ArchivioStorage {
 
@@ -39,6 +39,7 @@ public class ArchivioFileStorage implements ArchivioStorage {
     private final String percorsoFileDocenti;
     private final String percorsoFilePrenotazioni;
     private static final String separatore = ";";
+    private static final String REGEX_EMAIL = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$";
 
     /**
      * @brief Costruttore della classe ArchivioFileStorage.
@@ -47,8 +48,14 @@ public class ArchivioFileStorage implements ArchivioStorage {
      * @param percorsoFilePrenotazioni Percorso del file locale per il salvataggio delle prenotazioni.
      * @pre I percorsi forniti non sono nulli né vuoti.
      * @post L'istanza è inizializzata con i percorsi dei file di archivio.
+     * @throws IllegalArgumentException Se uno dei percorsi forniti è nullo o vuoto.
      */
     public ArchivioFileStorage(String percorsoFileAule, String percorsoFileDocenti, String percorsoFilePrenotazioni) {
+        if (percorsoFileAule == null || percorsoFileAule.trim().isEmpty()
+                || percorsoFileDocenti == null || percorsoFileDocenti.trim().isEmpty()
+                || percorsoFilePrenotazioni == null || percorsoFilePrenotazioni.trim().isEmpty()) {
+            throw new IllegalArgumentException("I percorsi dei file di archivio non possono essere nulli o vuoti.");
+        }
         this.percorsoFileAule = percorsoFileAule;
         this.percorsoFileDocenti = percorsoFileDocenti;
         this.percorsoFilePrenotazioni = percorsoFilePrenotazioni;
@@ -129,7 +136,7 @@ public class ArchivioFileStorage implements ArchivioStorage {
      * @return Lista delle aule caricate, oppure lista vuota se il file non esiste.
      * @pre Il percorso del file aule è valido.
      * @post Restituisce la lista delle aule senza chiudere l'applicazione in caso di archivio assente.
-     * @throws IOException In caso di file corrotto o non leggibile.
+     * @throws IOException In caso di file corrotto, malformato o non leggibile.
      */
     @Override
     public List<Aula> caricaAule() throws IOException {
@@ -153,8 +160,8 @@ public class ArchivioFileStorage implements ArchivioStorage {
                     int piano = Integer.parseInt(campi[3].trim());
                     int capienza = Integer.parseInt(campi[4].trim());
                     aule.add(new Aula(unescape(campi[0]), unescape(campi[1]), unescape(campi[2]), piano, capienza));
-                } catch (NumberFormatException e) {
-                    throw new IOException("Valore numerico non valido nel file aule: " + riga, e);
+                } catch (IllegalArgumentException | NullPointerException e) {
+                    throw new IOException("Dati aula non validi nel file aule: " + riga, e);
                 }
             }
         }
@@ -192,7 +199,7 @@ public class ArchivioFileStorage implements ArchivioStorage {
      * @return Lista dei docenti caricati, oppure lista vuota se il file non esiste.
      * @pre Il percorso del file docenti è valido.
      * @post Restituisce la lista dei docenti senza chiudere l'applicazione in caso di archivio assente.
-     * @throws IOException In caso di file corrotto o non leggibile.
+     * @throws IOException In caso di file corrotto, malformato o non leggibile.
      */
     @Override
     public List<Docente> caricaDocenti() throws IOException {
@@ -212,7 +219,14 @@ public class ArchivioFileStorage implements ArchivioStorage {
                 if (campi.length != 3) {
                     throw new IOException("Riga non valida nel file docenti: " + riga);
                 }
-                docenti.add(new Docente(unescape(campi[0]), unescape(campi[1]), unescape(campi[2])));
+                String email = unescape(campi[0]);
+                String nome = unescape(campi[1]);
+                String cognome = unescape(campi[2]);
+                if (email.trim().isEmpty() || !email.trim().matches(REGEX_EMAIL)
+                        || nome.trim().isEmpty() || cognome.trim().isEmpty()) {
+                    throw new IOException("Dati docente non validi nel file docenti: " + riga);
+                }
+                docenti.add(new Docente(email, nome, cognome));
             }
         }
         return docenti;
@@ -258,7 +272,7 @@ public class ArchivioFileStorage implements ArchivioStorage {
      * @return Lista delle prenotazioni caricate, oppure lista vuota se il file non esiste.
      * @pre Il percorso del file prenotazioni è valido.
      * @post Restituisce la lista delle prenotazioni senza chiudere l'applicazione in caso di archivio assente.
-     * @throws IOException In caso di file corrotto o non leggibile.
+     * @throws IOException In caso di file corrotto, malformato o non leggibile.
      */
     @Override
     public List<Prenotazione> caricaPrenotazioni() throws IOException {
@@ -270,12 +284,12 @@ public class ArchivioFileStorage implements ArchivioStorage {
 
         Map<String, Aula> mappaAule = new HashMap<>();
         for (Aula a : caricaAule()) {
-            mappaAule.put(a.getCodice(), a);
+            mappaAule.put(a.getCodice().trim().toLowerCase(Locale.ROOT), a);
         }
 
         Map<String, Docente> mappaDocenti = new HashMap<>();
         for (Docente d : caricaDocenti()) {
-            mappaDocenti.put(d.getEmail(), d);
+            mappaDocenti.put(d.getEmail().trim().toLowerCase(Locale.ROOT), d);
         }
 
         try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
@@ -291,8 +305,8 @@ public class ArchivioFileStorage implements ArchivioStorage {
 
                 String codiceAula = unescape(campi[0]);
                 String emailDocente = unescape(campi[1]);
-                Aula aula = mappaAule.get(codiceAula);
-                Docente docente = mappaDocenti.get(emailDocente);
+                Aula aula = mappaAule.get(codiceAula.trim().toLowerCase(Locale.ROOT));
+                Docente docente = mappaDocenti.get(emailDocente.trim().toLowerCase(Locale.ROOT));
 
                 if (aula == null) {
                     throw new IOException("Riferimento ad aula inesistente nel file prenotazioni: " + codiceAula);
@@ -304,11 +318,31 @@ public class ArchivioFileStorage implements ArchivioStorage {
                 try {
                     TipoAttivita tipo = TipoAttivita.valueOf(campi[2].trim());
                     String denominazione = unescape(campi[3]);
+                    if (denominazione.trim().isEmpty()) {
+                        throw new IOException("Denominazione attività mancante nel file prenotazioni: " + riga);
+                    }
                     LocalDateTime inizio = LocalDateTime.parse(campi[4].trim());
                     LocalDateTime fine = LocalDateTime.parse(campi[5].trim());
-                    boolean ricorrente = Boolean.parseBoolean(campi[6].trim());
+                    if (!inizio.toLocalDate().equals(fine.toLocalDate()) || !inizio.isBefore(fine)) {
+                        throw new IOException("Intervallo orario non valido nel file prenotazioni: " + riga);
+                    }
+
+                    String flagRicorrente = campi[6].trim();
+                    if (!"true".equalsIgnoreCase(flagRicorrente) && !"false".equalsIgnoreCase(flagRicorrente)) {
+                        throw new IOException("Valore booleano non valido nel file prenotazioni: " + riga);
+                    }
+                    boolean ricorrente = Boolean.parseBoolean(flagRicorrente);
+
                     LocalDate termine = campi[7].trim().isEmpty() ? null : LocalDate.parse(campi[7].trim());
-                    String idSerie = campi[8].isEmpty() ? null : unescape(campi[8]);
+                    String idSerie = campi[8].trim().isEmpty() ? null : unescape(campi[8]);
+
+                    if (ricorrente) {
+                        if (termine == null || idSerie == null || termine.isBefore(inizio.toLocalDate())) {
+                            throw new IOException("Dati ricorrenza incompleti o non validi nel file prenotazioni: " + riga);
+                        }
+                    } else if (termine != null || idSerie != null) {
+                        throw new IOException("Campi ricorrenza presenti per una prenotazione singola: " + riga);
+                    }
 
                     prenotazioni.add(new Prenotazione(
                             aula, docente, tipo, denominazione, inizio, fine, ricorrente, termine, idSerie));
