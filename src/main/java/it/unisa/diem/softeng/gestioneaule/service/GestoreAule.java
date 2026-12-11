@@ -10,9 +10,10 @@ import it.unisa.diem.softeng.gestioneaule.storage.ArchivioStorage;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
- * @brief gestisce le operazioni di inserimento, modifica, cancellazione e consultazione delle aule
+ * @brief Gestisce le operazioni di inserimento, modifica, cancellazione e consultazione delle aule.
  *
  * @author giusi
  */
@@ -20,48 +21,73 @@ public class GestoreAule {
 
     private final List<Aula> listaAule;
     private final ArchivioStorage storage;
+    private final GestorePrenotazioni gestorePrenotazioni;
 
     /**
-     * @brief costruttore del gestore aule
-     * @param storage (archivio per il salvataggio e caricamento dei dati)
+     * @brief Costruttore del gestore aule senza collegamento al gestore prenotazioni.
+     * @param storage archivio per il salvataggio e caricamento dei dati
      * @pre storage != null
-     * @post la lista delle aule è inizializzata e popolata dall'archivio se disponibile
+     * @post la lista delle aule è inizializzata e popolata dall'archivio
+     * @throws NullPointerException se storage è null
+     * @throws IllegalStateException se il caricamento dall'archivio fallisce
      */
     public GestoreAule(ArchivioStorage storage) {
+        this(storage, null);
+    }
+
+    /**
+     * @brief Costruttore del gestore aule con controllo di integrità sulle prenotazioni.
+     * @param storage archivio per il salvataggio e caricamento dei dati
+     * @param gestorePrenotazioni gestore prenotazioni per verificare i vincoli referenziali (può essere null)
+     * @pre storage != null
+     * @post la lista delle aule è inizializzata e popolata dall'archivio
+     * @throws NullPointerException se storage è null
+     * @throws IllegalStateException se il caricamento dall'archivio fallisce
+     */
+    public GestoreAule(ArchivioStorage storage, GestorePrenotazioni gestorePrenotazioni) {
         this.listaAule = new ArrayList<>();
-        this.storage = storage;
-        if (this.storage != null) {
-            try {
-                List<Aula> caricate = this.storage.caricaAule();
-                if (caricate != null) {
-                    this.listaAule.addAll(caricate);
-                }
-            } catch (IOException ex) {
-                throw new IllegalStateException("Impossibile caricare l'archivio delle aule.", ex);
+        this.storage = Objects.requireNonNull(storage, "Lo storage non può essere null.");
+        this.gestorePrenotazioni = gestorePrenotazioni;
+        try {
+            List<Aula> caricate = this.storage.caricaAule();
+            if (caricate != null) {
+                this.listaAule.addAll(caricate);
             }
+        } catch (IOException ex) {
+            throw new IllegalStateException("Impossibile caricare l'archivio delle aule.", ex);
         }
     }
 
     /**
-     * @brief salva la lista corrente delle aule sull'archivio se disponibile
-     * @return true se il salvataggio riesce (o se storage è null), false in caso di errore di I/O
+     * @brief Salva la lista corrente delle aule sull'archivio.
+     * @return true se il salvataggio riesce, false in caso di errore di I/O
      */
     private boolean salvaSuArchivio() {
-        if (this.storage != null) {
-            try {
-                this.storage.salvaAule(this.listaAule);
-                return true;
-            } catch (IOException ex) {
-                System.err.println("Errore durante il salvataggio delle aule: " + ex.getMessage());
-                return false;
-            }
+        try {
+            this.storage.salvaAule(this.listaAule);
+            return true;
+        } catch (IOException ex) {
+            System.err.println("Errore durante il salvataggio delle aule: " + ex.getMessage());
+            return false;
         }
-        return true;
     }
 
     /**
-     * @brief cerca l'indice di un'aula nella lista in base al codice (case-insensitive)
-     * @param codice (codice identificativo dell'aula)
+     * @brief Verifica che tutti i campi obbligatori e la capienza dell'aula siano validi.
+     * @param aula aula da validare
+     * @return true se codice, nome, edificio sono non vuoti e capienza è positiva
+     */
+    private boolean datiAulaValidi(Aula aula) {
+        return aula != null
+                && aula.getCodice() != null && !aula.getCodice().trim().isEmpty()
+                && aula.getNome() != null && !aula.getNome().trim().isEmpty()
+                && aula.getEdificio() != null && !aula.getEdificio().trim().isEmpty()
+                && aula.getCapienza() > 0;
+    }
+
+    /**
+     * @brief Cerca l'indice di un'aula nella lista in base al codice (case-insensitive).
+     * @param codice codice identificativo dell'aula
      * @return indice dell'aula se trovata, altrimenti -1
      */
     private int trovaIndicePerCodice(String codice) {
@@ -79,14 +105,14 @@ public class GestoreAule {
     }
 
     /**
-     * @brief aggiunge una nuova aula al gestore
-     * @param aula (aula da aggiungere)
-     * @return restituisce true se l'inserimento e il salvataggio vanno a buon fine, altrimenti false
+     * @brief Aggiunge una nuova aula al gestore.
+     * @param aula aula da aggiungere
+     * @return true se l'inserimento e il salvataggio vanno a buon fine, altrimenti false
      * @pre aula != null
      * @post se l'inserimento riesce, l'aula è presente nell'elenco e salvata nell'archivio
      */
     public boolean inserisciAula(Aula aula) {
-        if (aula == null || aula.getCodice() == null || aula.getCodice().trim().isEmpty()) {
+        if (!datiAulaValidi(aula)) {
             return false;
         }
         if (trovaIndicePerCodice(aula.getCodice()) != -1) {
@@ -101,23 +127,22 @@ public class GestoreAule {
     }
 
     /**
-     * @brief modifica i dati di un'aula esistente mantenendo lo stesso codice identificativo
-     * @param codice (codice dell'aula da modificare)
-     * @param aulaAggiornata (oggetto Aula con i nuovi dati)
-     * @return restituisce true se la modifica e il salvataggio vanno a buon fine, altrimenti false
+     * @brief Modifica i dati di un'aula esistente mantenendo lo stesso codice identificativo.
+     * @param codice codice dell'aula da modificare
+     * @param aulaAggiornata oggetto Aula con i nuovi dati
+     * @return true se la modifica e il salvataggio vanno a buon fine, altrimenti false
      * @pre codice != null && aulaAggiornata != null
-     * @post se l'aula esiste e mantiene lo stesso codice, i suoi dati sono aggiornati nell'archivio
+     * @post se l'aula esiste e mantiene lo stesso codice, i suoi dati sono aggiornati nell'archivio e nei riferimenti
      */
     public boolean modificaAula(String codice, Aula aulaAggiornata) {
-        if (codice == null || codice.trim().isEmpty() || aulaAggiornata == null) {
+        if (codice == null || codice.trim().isEmpty() || !datiAulaValidi(aulaAggiornata)) {
             return false;
         }
         int indice = trovaIndicePerCodice(codice);
         if (indice == -1) {
             return false;
         }
-        String nuovoCodice = aulaAggiornata.getCodice();
-        if (nuovoCodice == null || !codice.trim().equalsIgnoreCase(nuovoCodice.trim())) {
+        if (!codice.trim().equalsIgnoreCase(aulaAggiornata.getCodice().trim())) {
             return false;
         }
         Aula precedente = listaAule.get(indice);
@@ -126,19 +151,26 @@ public class GestoreAule {
             listaAule.set(indice, precedente);
             return false;
         }
+        if (gestorePrenotazioni != null) {
+            gestorePrenotazioni.aggiornaRiferimentoAula(aulaAggiornata);
+        }
         return true;
     }
 
     /**
-     * @brief elimina un'aula dal gestore in base al codice
-     * @param codice (codice dell'aula da eliminare)
-     * @return restituisce true se l'eliminazione e il salvataggio vanno a buon fine, altrimenti false
+     * @brief Elimina un'aula dal gestore in base al codice, se priva di prenotazioni associate.
+     * @param codice codice dell'aula da eliminare
+     * @return true se l'eliminazione e il salvataggio vanno a buon fine, altrimenti false
      * @pre codice != null
-     * @post se l'aula esiste, viene rimossa dall'elenco e dall'archivio
+     * @post se l'aula esiste e non ha prenotazioni associate, viene rimossa dall'elenco e dall'archivio
      */
     public boolean eliminaAula(String codice) {
         int indice = trovaIndicePerCodice(codice);
         if (indice == -1) {
+            return false;
+        }
+        Aula daEliminare = listaAule.get(indice);
+        if (gestorePrenotazioni != null && !gestorePrenotazioni.getPrenotazioniPerAula(daEliminare).isEmpty()) {
             return false;
         }
         Aula rimossa = listaAule.remove(indice);
@@ -150,7 +182,7 @@ public class GestoreAule {
     }
 
     /**
-     * @brief restituisce l'elenco di tutte le aule registrate
+     * @brief Restituisce l'elenco di tutte le aule registrate.
      * @return una List contenente le aule
      * @post la lista interna non viene modificata
      */
