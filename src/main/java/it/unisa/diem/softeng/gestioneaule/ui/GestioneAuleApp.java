@@ -5,11 +5,7 @@
  */
 package it.unisa.diem.softeng.gestioneaule.ui;
 
-/**
- *
- * @author chiar
- */
-
+import javafx.scene.image.Image;
 import it.unisa.diem.softeng.gestioneaule.service.GestoreAule;
 import it.unisa.diem.softeng.gestioneaule.service.GestoreDocenti;
 import it.unisa.diem.softeng.gestioneaule.service.GestorePrenotazioni;
@@ -26,6 +22,7 @@ import javafx.stage.Stage;
 
 /**
  * @brief Avvia l'interfaccia grafica e collega i gestori dell'applicazione.
+ * @author chiar
  */
 public class GestioneAuleApp extends Application {
 
@@ -44,9 +41,9 @@ public class GestioneAuleApp extends Application {
         GestoreDocenti gestoreDocenti;
         GestorePrenotazioni gestorePrenotazioni;
         try {
-            gestoreAule = new GestoreAule(storage);
-            gestoreDocenti = new GestoreDocenti(storage);
             gestorePrenotazioni = new GestorePrenotazioni(storage);
+            gestoreAule = new GestoreAule(storage, gestorePrenotazioni);
+            gestoreDocenti = new GestoreDocenti(storage, gestorePrenotazioni);
         } catch (IllegalStateException ex) {
             Alert avviso = new Alert(Alert.AlertType.ERROR);
             avviso.setTitle("Errore di caricamento archivio");
@@ -64,6 +61,7 @@ public class GestioneAuleApp extends Application {
         controller.initGestori(gestoreAule, gestoreDocenti, gestorePrenotazioni);
 
         finestra.setTitle("Gestione Aule");
+        finestra.getIcons().add(new Image(getClass().getResourceAsStream("/logo_unisa.jpg")));
         finestra.setScene(new Scene(schermata));
         finestra.show();
     }

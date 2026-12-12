@@ -1,0 +1,116 @@
+/* Sfondo generale pulito */
+.root {
+    -fx-font-family: "System";
+    -fx-font-size: 13px;
+    -fx-background-color: #f4f6f9;
+}
+
+/* Schede (TabPane) */
+.tab-pane {
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+.tab-pane .tab-header-area .tab-header-background {
+    -fx-background-color: #e9eef5;
+}
+
+.tab-pane .tab {
+    -fx-background-color: transparent;
+    -fx-padding: 8 18 8 18;
+    -fx-cursor: hand;
+}
+
+.tab-pane .tab:selected {
+    -fx-background-color: white;
+    -fx-border-color: #004d80;
+    -fx-border-width: 0 0 3 0;
+}
+
+.tab-pane .tab:selected .tab-label {
+    -fx-text-fill: #004d80;
+    -fx-font-weight: bold;
+}
+
+.tab-pane .tab-content-area {
+    -fx-background-color: white;
+}
+
+/* Tabelle più leggibili */
+.table-view {
+    -fx-background-color: white;
+    -fx-border-color: #d5dce6;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #eef3f8;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #1f3b5c;
+    -fx-font-weight: bold;
+    -fx-padding: 6 4 6 4;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: #f9fbfd;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #cce3f6;
+}
+
+.table-row-cell:selected .text {
+    -fx-fill: #0b2e4d;
+}
+
+/* Campi di testo e ComboBox */
+.text-field, .combo-box {
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+    -fx-border-color: #c5d0de;
+    -fx-background-color: white;
+}
+
+.text-field:focused, .combo-box:focused {
+    -fx-border-color: #004d80;
+}
+
+/* Pulsanti base (azioni secondarie: Modifica, Azzera Filtri, Verifica Disponibilità) */
+.button {
+    -fx-background-color: #eef2f7;
+    -fx-text-fill: #1f3b5c;
+    -fx-border-color: #c5d0de;
+    -fx-border-radius: 5;
+    -fx-background-radius: 5;
+    -fx-padding: 7 16 7 16;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: #dfe7f1;
+}
+
+/* Pulsante principale blu (Inserisci, Nuova Prenotazione) */
+.btn-primary {
+    -fx-background-color: #004d80;
+    -fx-text-fill: white;
+    -fx-border-color: #003d66;
+}
+
+.btn-primary:hover {
+    -fx-background-color: #0062a3;
+}
+
+/* Pulsante rosso (Elimina, Elimina Singola, Elimina Serie Futura) */
+.btn-danger {
+    -fx-background-color: #c9302c;
+    -fx-text-fill: white;
+    -fx-border-color: #ac2925;
+}
+
+.btn-danger:hover {
+    -fx-background-color: #d9534f;
+}

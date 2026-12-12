@@ -36,15 +36,11 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
-/**
- * 
- * author @chiar
- * 
- */
 
 /**
  * @brief Controller principale dell'interfaccia grafica JavaFX per la gestione
- *        di aule, docenti e prenotazioni.
+ * di aule, docenti e prenotazioni.
+ * @author chiar
  */
 public class MainController {
 
@@ -573,14 +569,6 @@ public class MainController {
             return;
         }
 
-        // Protezione temporanea: sarà rimossa dopo l'aggiornamento di GestoreDocenti
-        // che propagherà automaticamente i riferimenti alle prenotazioni associate.
-        if (!gestorePrenotazioni.getPrenotazioniPerDocente(selezionato).isEmpty()) {
-            mostraAvvisoDocente(
-                    "Il docente ha prenotazioni associate. "
-                    + "La modifica sarà disponibile dopo l'aggiornamento dei collegamenti nel servizio.");
-            return;
-        }
 
         Dialog<ButtonType> finestra = new Dialog<>();
         finestra.setTitle("Modifica Docente");
